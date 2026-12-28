@@ -18,7 +18,11 @@ async def pasar(p):
 async def reto(p, n): await p.locator('.casos button').nth(n - 1).click(); await p.wait_for_selector('.charla')
 async def viajar(p, nombre):
     await p.click('#cmd2'); await p.wait_for_selector('.destino'); await p.locator('.destino').filter(has=p.locator('span', has_text=re.compile('^' + re.escape(nombre)))).first.click(); await p.locator('.pie .btn').click(); await p.wait_for_selector('.pie .btn', state='detached'); await p.wait_for_selector('.destino', state='detached')
-async def datos(p, n): return await p.evaluate("""async n=>{const M=await import('./js/motor.js'),G=await import('./datos/geografia.js'),P=await import('./datos/personajes.js');const c=M.caso(n);return {ruta:c.ruta.map(l=>[l,G.LOCALIDADES[l].n]),alias:P.SOSPECHOSOS[c.culpable].alias,rasgos:c.rasgos,id:c.id}}""", n)
+async def buscar(p, senas):
+    await p.get_by_role('tab', name='Base de datos').click()
+    for k in ['sexo', 'cabello', 'rasgo', 'aficion', 'gusto', 'objeto']: await p.locator(f'select[data-cat={k}]').select_option(senas.get(k, ''))
+    await btn(p, 'Buscar coincidencias')
+async def datos(p, n): return await p.evaluate("""async n=>{const M=await import('./js/motor.js'),G=await import('./datos/geografia.js'),P=await import('./datos/personajes.js');const c=M.caso(n);return {ruta:c.ruta.map(l=>[l,G.LOCALIDADES[l].n]),alias:P.SOSPECHOSOS[c.culpable].alias,rasgos:c.rasgos,id:c.id,senas:Object.fromEntries(c.rasgos.slice(0,-1).filter(Boolean).map(k=>[k,P.SOSPECHOSOS[c.culpable].r[k]]))}}""", n)
 async def resolver(p, n, fotos=False):
     await reto(p, n)
     if fotos: await p.wait_for_timeout(200); await foto(p, 'intro')
@@ -33,9 +37,9 @@ async def resolver(p, n, fotos=False):
         if d['rasgos'][k]: await btn(p, 'Otros lugares'); await p.locator('.lugar').nth(1 - a).click(); await btn(p, 'Cómo era')
         await p.keyboard.press('Escape')
         if k == len(R) - 2:
-            await p.click('#cmd4'); await p.get_by_role('tab', name='Sospechosos').click()
+            await p.click('#cmd4'); await p.get_by_role('tab', name='Fichas').click()
             if fotos: await foto(p, 'terminal')
-            await p.get_by_role('tab', name='Orden').click(); await p.locator('button.ficha', has_text=d['alias']).click(); await btn(p, 'Solicitar orden'); assert await p.locator('.alerta.bien').count(); await p.keyboard.press('Escape')
+            await buscar(p, d['senas']); assert await p.locator('#resultado .ficha').count() == 1; await foto(p, 'base') if fotos else None; await btn(p, 'Emitir orden'); assert await p.locator('.alerta.bien', has_text=d['alias']).count(); await p.keyboard.press('Escape')
         if fotos and k == 1: await p.click('#cmd2'); await p.wait_for_timeout(300); await foto(p, 'mapa'); await p.keyboard.press('Escape'); await foto(p, 'panel')
         await viajar(p, R[k + 1][1]); await pasar(p)
     await p.click('.cerco'); await p.wait_for_timeout(300)
@@ -58,7 +62,7 @@ async def main():
         assert await p.get_by_text('Campaña completada').count(); await foto(p, 'final'); await btn(p, 'Volver al tablero'); assert await p.locator('.casos .hecho').count() == 7
         # 2. Repetición sin introducción, orden equivocada, ayuda y plazo agotado
         await reto(p, 2); assert await p.locator('.charla .cuenta').inner_text() == '1 / 1'; await pasar(p)
-        await p.click('#cmd4'); await p.get_by_role('tab', name='Orden').click(); assert await p.locator('button.ficha').count() == 0; await p.get_by_role('tab', name='Ayuda').click(); await btn(p, 'Pedir el rastreo'); assert 'Ibarra' in await p.locator('#ayuda-t').inner_text(); await p.keyboard.press('Escape')
+        await p.click('#cmd4'); await buscar(p, {'sexo': 'hombre'}); assert await p.locator('#resultado .ficha').count() > 3 and not await p.get_by_role('button', name='Emitir orden').count(); await buscar(p, {'sexo': 'mujer', 'cabello': 'rojizo', 'objeto': 'radio'}); assert await p.get_by_text('Ninguna ficha').count(); await buscar(p, {'sexo': 'hombre', 'cabello': 'negro', 'objeto': 'llavero', 'rasgo': 'gafas'}); await btn(p, 'Emitir orden'); assert await p.get_by_text('El juez pide').count(); await p.get_by_role('tab', name='Ayuda').click(); await btn(p, 'Pedir el rastreo'); assert 'Ibarra' in await p.locator('#ayuda-t').inner_text(); await p.keyboard.press('Escape')
         for i in range(60):
             if await p.get_by_text('El rastro se enfrió').count(): break
             await p.click('#cmd2'); await p.locator('.destino').first.click(); await p.locator('.pie .btn').click(); await p.wait_for_selector('.destino', state='detached'); await p.wait_for_timeout(120); await pasar(p)
@@ -80,10 +84,10 @@ async def main():
             await empezar(p, nombre='Maximiliano Andrés'); await desborde(p, nom + ' tablero'); await reto(p, 1); await desborde(p, nom + ' intro'); await foto(p, nom + '-intro'); await pasar(p); await p.wait_for_timeout(200); await desborde(p, nom + ' panel'); await foto(p, nom + '-panel')
             await p.locator('#cmd3').tap(); await desborde(p, nom + ' lugares'); await p.locator('.lugar').first.tap(); await btn(p, 'Cuénteme'); await desborde(p, nom + ' charla'); await foto(p, nom + '-charla'); await p.locator('.cerrar').tap()
             await p.locator('#cmd2').tap(); await p.wait_for_timeout(250); await desborde(p, nom + ' mapa'); await foto(p, nom + '-mapa'); await p.locator('.destino').first.tap(); await p.locator('.cerrar').tap()
-            await p.locator('#cmd4').tap(); await p.get_by_role('tab', name='Sospechosos').tap(); await desborde(p, nom + ' terminal'); await foto(p, nom + '-terminal'); await c.close()
+            await p.locator('#cmd4').tap(); await p.get_by_role('tab', name='Fichas').tap(); await desborde(p, nom + ' terminal'); await p.get_by_role('tab', name='Base de datos').tap(); await desborde(p, nom + ' base'); await foto(p, nom + '-base'); await foto(p, nom + '-terminal'); await c.close()
         print('tamaños revisados')
         # 6. Caché y sin conexión
-        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=21}")
+        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=23}")
         await c.set_offline(True); await p.wait_for_timeout(300); assert await p.locator('#red').is_visible(); await p.close(); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await empezar(p); await reto(p, 1); await pasar(p); assert await p.locator('.juego canvas').count(); await c.set_offline(False); await p.wait_for_timeout(300); assert not await p.locator('#red').is_visible(); await c.close(); print('sin conexión ok')
         await b.close()
     print('ERRORES:', errs or 'ninguno'); sys.exit(bool(errs))

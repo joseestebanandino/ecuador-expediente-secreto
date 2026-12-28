@@ -9,17 +9,17 @@ const tex = (s, k, c) => { if (!s.textures.exists(k)) s.textures.addCanvas(k, c(
 class Portada extends Phaser.Scene {
   constructor() { super('portada'); }
   create() {
-    this.add.image(0, 0, tex(this, 'portada', Arte.portada)).setOrigin(0).setScale(2);
+    this.add.image(0, 0, tex(this, 'portada', Arte.portada)).setOrigin(0);
     if (reducir()) return;
     for (let i = 0; i < 26; i++) { const e = this.add.rectangle(Math.random() * 480, Math.random() * 110, 2, 2, 0xffffff, 0.9); this.tweens.add({ targets: e, alpha: 0.15, duration: 900 + Math.random() * 2200, yoyo: true, repeat: -1 }); }
-    const b = this.add.circle(440, 202, 9, 0x6de0d2, 0.35); this.tweens.add({ targets: b, scale: 1.8, alpha: 0.05, duration: 1500, yoyo: true, repeat: -1 });
+    const b = this.add.circle(337, 160, 14, 0x6de0d2, 0.3); this.tweens.add({ targets: b, scale: 1.8, alpha: 0.05, duration: 1500, yoyo: true, repeat: -1 });
   }
 }
 class Lugar extends Phaser.Scene {
   constructor() { super('lugar'); }
   create({ loc, hora = 12 }) {
-    this.add.image(0, 0, tex(this, 'l-' + loc, () => Arte.escena(loc))).setOrigin(0).setScale(2);
-    const noche = hora >= 19 || hora < 7 ? 0.42 : hora >= 17 ? 0.16 : 0;
+    this.add.image(0, 0, tex(this, 'l-' + loc, () => Arte.escena(loc))).setOrigin(0);
+    const noche = hora >= 19 || hora < 7 ? 0.26 : hora >= 17 ? 0.08 : 0;
     if (noche) this.add.rectangle(0, 0, 480, 270, 0x0b1040, noche).setOrigin(0);
     if (reducir()) return;
     const r = LOCALIDADES[loc].p;
@@ -67,7 +67,7 @@ class Mapa extends Phaser.Scene {
 class Captura extends Phaser.Scene {
   constructor() { super('captura'); }
   create({ aspecto, exito = true, clave }) {
-    this.add.image(0, 0, tex(this, 'noche', Arte.escenaCaptura)).setOrigin(0).setScale(2);
+    this.add.image(0, 0, tex(this, 'noche', Arte.escenaCaptura)).setOrigin(0);
     const k = tex(this, 'cap-' + clave + exito, () => Arte.retrato(aspecto, exito ? 'sorpresa' : 'provocadora', '#ffe9a8'));
     const im = this.add.image(240, 128, k).setScale(3), m = this.add.rectangle(240, 128, 152, 152).setStrokeStyle(4, exito ? 0xf2b632 : 0x5c5a7a);
     if (exito) {

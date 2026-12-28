@@ -11,12 +11,12 @@ IDS = ['esmeraldas','manabi','santaelena','guayas','losrios','eloro','santodomin
 def xy(lon, lat):
     if lon < -85: return 18 + (lon + 91.75) * 46, 22 + (0.75 - lat) * 46
     return 226 + (lon + 81.1) * 41, 3 + (1.47 - lat) * 41
-LUG = dict(quito=(-78.51,-.22),latacunga=(-78.62,-.93),pujili=(-78.697,-.957),otavalo=(-78.26,.23),ibarra=(-78.12,.35),urcuqui=(-78.2,.42),
+LUG = dict(quito=(-78.51,-.22),latacunga=(-78.62,-.93),pujili=(-78.697,-.957),otavalo=(-78.26,.23),ibarra=(-78.12,.35),urcuqui=(-78.2,.42),yachay=(-78.17,.40),
  ambato=(-78.62,-1.24),riobamba=(-78.65,-1.67),guaranda=(-79.0,-1.59),babahoyo=(-79.53,-1.8),tulcan=(-77.72,.81),nuevaloja=(-76.89,.085),
  coca=(-76.99,-.46),tena=(-77.81,-.99),puyo=(-78.0,-1.48),macas=(-78.12,-2.31),zamora=(-78.95,-4.07),loja=(-79.2,-4.0),cuenca=(-79.0,-2.9),
  ingapirca=(-78.87,-2.545),machala=(-79.96,-3.26),zaruma=(-79.61,-3.69),guayaquil=(-79.89,-2.19),santaelena=(-80.86,-2.23),
  montecristi=(-80.66,-1.05),santodomingo=(-79.17,-.25),esmeraldas=(-79.65,.97),baquerizo=(-89.61,-.9),ayora=(-90.31,-.74))
-AJUSTE = dict(pujili=(-9,2),latacunga=(3,0),ibarra=(8,1),urcuqui=(-4,-7),otavalo=(-1,2),zamora=(5,0),loja=(-4,0),coca=(0,3))
+AJUSTE = dict(pujili=(-9,2),latacunga=(3,0),ibarra=(8,1),urcuqui=(-10,-4),yachay=(1,-6),otavalo=(-1,2),zamora=(5,0),loja=(-4,0),coca=(0,3))
 fs = {f['properties']['name']: f['geometry'] for f in json.load(open(sys.argv[1]))}
 # OJO: en Natural Earth los nombres de Napo y Tungurahua vienen intercambiados (comprobado por área y posición).
 fs['Napo'], fs['Tungurahua'] = fs['Tungurahua'], fs['Napo']

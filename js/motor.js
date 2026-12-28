@@ -38,7 +38,7 @@ export function plazo(c) {
     if (i === c.ruta.length - 1) { avanzar(p, R.horas.cerco); return; }
     for (let k = 0; k < 3; k++) avanzar(p, R.horas.visitar);
     for (let k = 0; k < 2; k++) avanzar(p, R.horas.preguntar);
-    if (i === c.ruta.length - 2) avanzar(p, R.horas.verificar);
+    if (i === c.ruta.length - 2) { avanzar(p, R.horas.buscar); avanzar(p, R.horas.verificar); }
     avanzar(p, destinos(loc).find((d) => d.id === c.ruta[i + 1]).horas);
   });
   return Math.ceil(p.t * R.margenPlazo);
@@ -47,7 +47,7 @@ export function plazo(c) {
 // ---- Partida ----
 export function iniciarCaso(id) {
   const c = caso(id);
-  return { caso: c, loc: c.ruta[0], t: 0, limite: plazo(c), estado: 'activo', avance: 0, pistas: [], rasgos: {}, orden: null,
+  return { caso: c, loc: c.ruta[0], t: 0, limite: plazo(c), estado: 'activo', avance: 0, pistas: [], rasgos: {}, orden: null, ultimaBusqueda: '',
     errados: 0, ayudas: 0, erroresOrden: 0, visitados: new Set(), preguntas: new Set(), viajes: [], mensajeVisto: false, puntos: 0 };
 }
 const activo = (p) => { if (p.estado !== 'activo') throw new Error('El caso ya terminó'); };
@@ -66,7 +66,7 @@ export function viajar(p, dest) {
   return { origen, dest, ...v, ...avanzar(p, v.horas) };
 }
 // Lugares 0 y 1: personas. Lugar 2: inspección de rastros.
-export const testigos = (loc) => LOCALES[LOCALIDADES[loc].p];
+export const testigos = (loc) => LOCALES[loc];
 export const costeVisita = (p, i) => (p.visitados.has(p.loc + i) ? 0 : R.horas.visitar);
 export function visitar(p, i) {
   activo(p);
@@ -128,11 +128,14 @@ export function pedirAyuda(p) {
 
 // ---- Identificación ----
 export const listaSospechosos = (p) => Object.entries(SOSPECHOSOS).filter(([, s]) => !s.secreto || p.caso.id === 7).map(([id, s]) => ({ id, ...s }));
-export function comparar(p) {
-  return listaSospechosos(p).map((s) => {
-    const cats = Object.entries(p.rasgos);
-    return { ...s, si: cats.filter(([c, v]) => s.r[c] === v).length, no: cats.filter(([c, v]) => s.r[c] !== v).length };
-  });
+// Base de datos: el jugador escribe las características y el sistema devuelve las fichas que coinciden en todas.
+export function buscar(p, criterio) {
+  activo(p);
+  const cs = Object.entries(criterio).filter(([, v]) => v);
+  if (!cs.length) throw new Error('Falta alguna característica');
+  const clave = JSON.stringify(cs.sort()), coste = clave === p.ultimaBusqueda ? 0 : R.horas.buscar;
+  p.ultimaBusqueda = clave;
+  return { resultados: listaSospechosos(p).filter((s) => cs.every(([c, v]) => s.r[c] === v)), usadas: cs.length, ...avanzar(p, coste) };
 }
 export function identificar(p, id) {
   activo(p);

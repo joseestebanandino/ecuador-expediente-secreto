@@ -13,7 +13,9 @@ Videojuego web de investigación y viajes por las 24 provincias del Ecuador. Pha
 | `datos/` | Reglas, geografía, casos, personajes y cultura. Todo lo editable está aquí |
 | `js/motor.js` | Reglas del juego, sin interfaz |
 | `js/main.js` | Interfaz y flujo |
-| `js/escenas.js`, `js/arte.js` | Escenas de Phaser y pixel art por código |
+| `js/escenas.js` | Escenas de Phaser |
+| `js/paisajes.js`, `js/pincel.js` | Ilustraciones de cada localidad y sus primitivas |
+| `js/arte.js` | Retratos y mapa |
 | `js/audio.js` | Música y efectos sintetizados |
 | `sw.js` | Caché sin conexión. **Suba `VERSION` en cada publicación** |
 

@@ -1,6 +1,6 @@
 # Fuentes culturales
 
-Generado con `node herramientas/fuentes.mjs`. 58 fichas ampliadas: 47 con fuente y 11 pendientes.
+Generado con `node herramientas/fuentes.mjs`. 60 fichas ampliadas: 48 con fuente y 12 pendientes.
 
 Las fuentes se consultaron el 27 de diciembre de 2026 mediante búsqueda web, leyendo los extractos devueltos y no los documentos completos. Algunas son prensa o enciclopedias, no instituciones. Las fichas básicas de provincias y regiones son conocimiento general y también deben revisarse.
 
@@ -10,9 +10,10 @@ Las fuentes se consultaron el 27 de diciembre de 2026 mediante búsqueda web, le
 - Pujilí: Barro cocido. En la parroquia La Victoria, del cantón Pujilí, muchas familias trabajan la alfarería.
 - Riobamba: El punto más lejano. La Tierra es más ancha en el ecuador. Por eso la cumbre del Chimborazo es el punto de la superficie más alejado del centro del planeta.
 - Guaranda: Los quesos de Salinas. La parroquia Salinas, en Bolívar, es conocida por sus empresas comunitarias de queso y chocolate.
+- Santo Domingo: El gran cruce. Santo Domingo une por carretera la Sierra con varias zonas de la Costa. Por eso creció como centro de comercio de plátano, piña y otros productos.
 - Guayaquil: 9 de octubre de 1820. Guayaquil proclamó ese día su independencia. La fecha sigue siendo fiesta nacional.
-- Babahoyo: Amorfinos. Los amorfinos son versos rimados, a menudo improvisados y pícaros, propios de la tradición oral montubia.
 - Babahoyo: Provincia de agua. Los ríos dan nombre a la provincia y marcan la vida agrícola. El Babahoyo se une al Daule para formar el Guayas.
+- Babahoyo: Amorfinos. Los amorfinos son versos rimados, a menudo improvisados y pícaros, propios de la tradición oral montubia.
 - Tena: La chakra. La chakra es el huerto-bosque kichwa amazónico: cacao, yuca, plátano, medicinas y árboles crecen en un mismo espacio.
 - Tena: Guayusa al amanecer. La guayusa es una hoja amazónica que se bebe en infusión. En muchas familias kichwas se toma de madrugada, mientras se conversa.
 - Puyo: Muchas nacionalidades. En Pastaza conviven, entre otras, las nacionalidades kichwa, achuar, shuar, waorani, sapara, shiwiar y andwa.
@@ -25,8 +26,10 @@ Las fuentes se consultaron el 27 de diciembre de 2026 mediante búsqueda web, le
 - Otavalo: Una provincia geoparque. [Universidad Técnica del Norte, Geoparque Imbabura](https://repositorio.utn.edu.ec/jspui/bitstream/123456789/19397/4/Geoparque%20Imbabura-Tierra%20que%20inspira-liviano.pdf)
 - Ibarra: Helados de paila. [El Comercio, helados de Imbabura](https://www.elcomercio.com/actualidad/ecuador/imbabura-paraiso-helados-tradicionales-exoticos.html)
 - Ibarra: Yahuarcocha. [Teleamazonas, lugares de Imbabura](https://www.teleamazonas.com/actualidad/noticias/ecuador/turismo-lugares-visitar-imbabura-feriado-105518/)
-- Urcuquí (Yachay): Yachay Tech. [Times Higher Education, ficha de Yachay Tech](https://www.timeshighereducation.com/world-university-rankings/yachay-university-experimental-technology-and-research-yachay-tech)
-- Urcuquí (Yachay): La hacienda San José. [Universidad Yachay Tech, historia del campus](https://yachaytech.edu.ec/en/about/history-of-the-campus)
+- Urcuquí: Un pueblo entre cañaverales. [Expreso, Chachimbiro y Urcuquí](https://www.expreso.ec/buenavida/asi-son-chachimbiro-y-urcuqui-dos-tesoros-escondidos-en-la-sierra-norte-252137.html)
+- Urcuquí: Aguas calientes. [Expreso, Chachimbiro y Urcuquí](https://www.expreso.ec/buenavida/asi-son-chachimbiro-y-urcuqui-dos-tesoros-escondidos-en-la-sierra-norte-252137.html)
+- Yachay (Ciudad del Conocimiento): Yachay Tech. [Times Higher Education, ficha de Yachay Tech](https://www.timeshighereducation.com/world-university-rankings/yachay-university-experimental-technology-and-research-yachay-tech)
+- Yachay (Ciudad del Conocimiento): La hacienda San José. [Universidad Yachay Tech, historia del campus](https://yachaytech.edu.ec/en/about/history-of-the-campus)
 - Tulcán: Esculturas de ciprés. [El Universo, Tulcán y sus cipreses](https://www.eluniverso.com/2012/10/30/1/1447/tulcan-destino-turistico-medio-cipreses-tumbas.html)
 - Tulcán: Frailejones de El Ángel. [El Mercurio, Lista Indicativa de la UNESCO 2026](https://elmercurio.com.ec/cuenca/2026/04/22/sitios-ecuador-lista-indicativa-patrimonio-mundial-unesco/)
 - Latacunga: Chugchucaras y allullas. [Universidad Técnica de Cotopaxi, patrimonio de Latacunga y Pujilí](https://bibliotools.utc.edu.ec/omp/index.php/librosutc/catalog/download/42/45/174?inline=1)
@@ -45,7 +48,6 @@ Las fuentes se consultaron el 27 de diciembre de 2026 mediante búsqueda web, le
 - Esmeraldas: La marimba. [UNESCO, Ecuador: hechos y cifras (archivo web)](https://webarchive.unesco.org/web/20211227233436/https://en.unesco.org/system/files/countries/ecu_facts_figures_0.pdf)
 - Esmeraldas: Orfebres del platino. [Latin American Antiquity (Cambridge), metalurgia de La Tolita-Tumaco](https://www.cambridge.org/core/journals/latin-american-antiquity/article/abs/la-tolitatumaco-culture-master-metalsmiths-in-gold-and-platinum/93BD10270762B074913EBBD01F44C610)
 - Santo Domingo: Kasama. [Jijón, Labrada y Mosquera (INPC), la fiesta Ka’sama](https://zenodo.org/records/4296743/files/2020Jijon,Labrada%20y%20Mosquera.pdf)
-- Santo Domingo: El achiote. [El Comercio, vestimenta tsáchila](https://www.elcomercio.com/tendencias/tsachila-vestimenta-etnia-tradicion-santodomingo)
 - Montecristi: Ciudad creativa. [Primicias, Montecristi, ciudad creativa](https://www.primicias.ec/noticias/sociedad/montecristi-manabi-ciudades-creativas-unesco)
 - Montecristi: Cuna de Alfaro. [La Estrella de Panamá, Montecristi](https://www.laestrella.com.pa/vida-y-cultura/destino-estrella/231109-montecristi-tierra-panama-hat-BMLE501330)
 - Santa Elena: Los Amantes de Sumpa. [El Comercio, Museo Amantes de Sumpa](https://www.elcomercio.com/tendencias/intercultural/museo-amantes-sumpa-santa-elena/)
@@ -62,8 +64,8 @@ Las fuentes se consultaron el 27 de diciembre de 2026 mediante búsqueda web, le
 - Puyo: La memoria sapara. [UNESCO vía Slideshare, Patrimonio del pueblo zápara](https://es.slideshare.net/joseorbes2000/patrimonios-ecuatorianos)
 - Macas: Ciudades bajo la selva. [INPC, Lidar en el valle del Upano](https://zenodo.org/records/7628763/files/Un%20paisaje%20monumental%20prehisp%C3%A1nico%20en%20la%20Alta%20Amazon%C3%ADa%20ecuatoriana%20primeros%20resultados%20de%20la%20aplicaci%C3%B3n%20de%20Lidar%20en%20el%20valle%20del%20Upano.pdf)
 - Macas: Parque Nacional Sangay. [UNESCO, Ecuador: hechos y cifras (archivo web)](https://webarchive.unesco.org/web/20211227233436/https://en.unesco.org/system/files/countries/ecu_facts_figures_0.pdf)
-- Zamora: El primer cacao. [Wikipedia, Santa Ana (La Florida)](https://en.wikipedia.org/wiki/Santa_Ana_(La_Florida))
 - Zamora: Podocarpus. [El Oriente, naturaleza y diversidad cultural](https://www.eloriente.com/historias/naturaleza-y-diversidad-cultural/)
+- Zamora: El primer cacao. [Wikipedia, Santa Ana (La Florida)](https://en.wikipedia.org/wiki/Santa_Ana_(La_Florida))
 - Puerto Baquerizo Moreno: La capital insular. [Galápagos Conservancy, isla San Cristóbal](https://www.galapagos.org/?p=5558)
 - Puerto Baquerizo Moreno: Darwin, 1835. [Parque Nacional Galápagos, historia humana de Santa Cruz](https://www.galapagos.gob.ec/wp-content/uploads/downloads/2021/02/Historia-humana-Santa-Cruz.pdf)
 - Puerto Ayora: Estación Charles Darwin. [Parque Nacional Galápagos, historia humana de Santa Cruz](https://www.galapagos.gob.ec/wp-content/uploads/downloads/2021/02/Historia-humana-Santa-Cruz.pdf)

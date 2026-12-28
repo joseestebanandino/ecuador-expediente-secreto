@@ -28,7 +28,7 @@ const horas = (n) => (n === 0 ? 'sin coste' : n + ' h');
 const nomLoc = (l) => LOCALIDADES[l].n;
 
 // ---------- Estado (solo memoria) ----------
-const ajustes = { contraste: false, destellos: false, animaciones: matchMedia('(prefers-reduced-motion: reduce)').matches, texto: 1, volumen: 0.6, mudo: false, velocidad: 2 };
+const ajustes = { contraste: false, destellos: false, animaciones: matchMedia('(prefers-reduced-motion: reduce)').matches, texto: 1, musica: 0.3, efectos: 0.5, mudo: false, velocidad: 2 };
 let sesion = null, p = null, tutorial = 0, repeticion = false;
 const T = (s) => s.replaceAll('{agente}', 'agente ' + (sesion?.perfil.nombre || 'Sin Nombre')).replaceAll('{red}', NOMBRES.red).replace(/^agente/, 'Agente').replace(/([.?!¿¡]\s|\n)agente /g, (m) => m.replace('agente', 'Agente'));
 const app = $('#app'), capa = $('#capa');
@@ -42,7 +42,7 @@ function escribir(el, texto, fin) {
   const a = h('span', { 'aria-hidden': 'true' }), b = h('span', { class: 'porvenir', 'aria-hidden': 'true' }, texto); el.replaceChildren(a, b);
   let i = 0, t0 = performance.now(), id;
   const acabar = () => { cancelAnimationFrame(id); escritura = null; el.textContent = texto; fin?.(); };
-  const paso = (t) => { const n = Math.min(texto.length, Math.floor(((t - t0) / 1000) * v)); if (n !== i) { if (n % 4 === 0) audio.fx('letra'); i = n; a.textContent = texto.slice(0, i); b.textContent = texto.slice(i); } if (i >= texto.length) acabar(); else id = requestAnimationFrame(paso); };
+  const paso = (t) => { const n = Math.min(texto.length, Math.floor(((t - t0) / 1000) * v)); if (n !== i) { i = n; a.textContent = texto.slice(0, i); b.textContent = texto.slice(i); } if (i >= texto.length) acabar(); else id = requestAnimationFrame(paso); };
   escritura = acabar; id = requestAnimationFrame(paso);
 }
 
@@ -124,7 +124,7 @@ function empezar(id) {
 
 // ---------- Panel principal ----------
 const COMANDOS = [['Ver', ver, 'ojo'], ['Viajar', viajar, 'viaje'], ['Investigar', investigar, 'lupa'], ['Terminal', () => terminal(), 'term']];
-const musicaLugar = () => audio.musica(M.puedeCercar(p) || (M.esFinal(p) && p.orden) || M.restante(p) <= 12 ? 'persecucion' : PROVINCIAS[LOCALIDADES[p.loc].p].r);
+const musicaLugar = () => { audio.atenuar(false); audio.musica(M.puedeCercar(p) || (M.esFinal(p) && p.orden) || M.restante(p) <= 12 ? 'persecucion' : PROVINCIAS[LOCALIDADES[p.loc].p].r); };
 function panel() {
   document.body.dataset.pantalla = 'juego';
   const l = LOCALIDADES[p.loc], pr = PROVINCIAS[l.p], d = M.fecha(p), rest = M.restante(p), pct = (rest / p.limite) * 100, lz = h('div', { class: 'marco' });
@@ -146,7 +146,7 @@ function pistaTutorial() {
   if (!tutorial || !p || p.caso.id !== 1) return;
   const rasgos = Object.keys(p.rasgos).length, destino = p.pistas.some((x) => x.tipo === 'destino' && x.loc === p.loc);
   const [t, n] = p.orden ? (M.esFinal(p) ? ['Llegó al final del rastro. Pulse «Tender el cerco».', 0] : ['Orden lista. Siga las pistas hasta el último destino.', 2])
-    : rasgos >= R.rasgosMinimos ? ['Ya tiene tres señas del ladrón. Abra la terminal y compárelas con las fichas.', 4]
+    : rasgos >= R.rasgosMinimos ? ['Ya tiene tres descripciones del ladrón. Abra la terminal, escriba las características en la base de datos y busque coincidencias.', 4]
       : M.parada(p) < 0 ? ['Aquí nadie ha visto nada. Vuelva por donde vino y relea sus pistas.', 2]
         : destino ? ['Tiene una pista del siguiente destino. Reúna también señas de la persona y luego viaje.', 2]
           : ['Empiece por investigar: hable con la gente y revise los rastros. Cada acción muestra cuántas horas cuesta.', 3];
@@ -200,9 +200,9 @@ function investigar() {
   })), h('p', { class: 'vacio' }, 'Volver a un lugar o repetir una pregunta no gasta tiempo.'));
   const entrar = (i) => {
     const r = M.visitar(p, i); if (r.agotado) return trasAccion(r);
-    const volver = boton('Otros lugares', () => { audio.musica(PROVINCIAS[LOCALIDADES[p.loc].p].r); lista(); }, 'sec');
+    const volver = boton('Otros lugares', () => { audio.atenuar(false); lista(); }, 'sec');
     if (i === 2) { const t = h('p', { class: 'dice hallazgo' }); cambiarCuerpo(v, h('h3', {}, LOCALIDADES[p.loc].l[2][0]), h('p', {}, LOCALIDADES[p.loc].l[2][1]), t, h('div', { class: 'fila' }, volver)); escribir(t, r.texto); if (r.nueva) { audio.jingle('descubrimiento'); aviso('Nueva pista en la libreta', 'bien'); } trasAccion(r, refrescar); return; }
-    audio.musica('interrogatorio'); trasAccion(r, refrescar); charla(i, volver);
+    audio.atenuar(true); trasAccion(r, refrescar); charla(i, volver);
   };
   const charla = (i, volver) => {
     const t = M.testigos(p.loc)[i], dice = h('p', { class: 'dice' }), img = h('div', {}, cara(t.a, 'neutral', 'cara grande')), extra = h('div');
@@ -226,30 +226,43 @@ function refrescar() { if (!p) return; const d = M.fecha(p), rest = M.restante(p
 // ---------- Terminal ----------
 function terminal(pest = 'expediente') {
   const v = ventana(`Terminal de ${NOMBRES.agencia}`, '', { clase: 'ancha terminal', alCerrar: () => { if (p?.estado === 'activo') panel(); } });
-  const abas = [['expediente', 'Expediente'], ['sospechosos', 'Sospechosos'], ['orden', 'Orden'], ['ayuda', 'Ayuda']];
+  const abas = [['expediente', 'Expediente'], ['base', 'Base de datos'], ['fichas', 'Fichas'], ['ayuda', 'Ayuda']];
+  const testimonios = () => p.pistas.filter((x) => x.tipo === 'persona');
+  const ficha = (s, criterio = {}) => h('article', { class: 'ficha' }, h('div', { class: 'quien' }, cara(s.a, 'serio'), h('div', {}, h('strong', {}, s.alias), h('small', {}, `${s.n}. ${s.esp}`))), h('p', {}, s.bio), h('ul', {}, Object.entries(s.r).map(([c, x]) => h('li', { class: criterio[c] ? 'si' : '' }, h('small', {}, CATEGORIAS[c]), h('span', {}, RASGOS[c][x][0])))));
   const ir = (x) => {
-    pest = x; const n = Object.keys(p.rasgos).length;
     const cont = {
-      expediente: () => [h('p', {}, h('strong', {}, `Caso ${p.caso.id}: ${p.caso.titulo}. `), p.caso.resumen), h('dl', { class: 'datos' }, h('dt', {}, 'Pieza robada'), h('dd', {}, p.caso.pieza), h('dt', {}, 'Plazo'), h('dd', {}, `${dia(M.fecha(p, p.limite))}, ${reloj(M.fecha(p, p.limite))}`), h('dt', {}, 'Orden de captura'), h('dd', {}, p.orden ? SOSPECHOSOS[p.orden].alias : 'Pendiente')), h('h3', {}, `Señas confirmadas (${n})`), senas(), h('h3', {}, 'Pistas reunidas'), listaPistas(p.pistas, 'La libreta está vacía. Salga a investigar.'), h('div', { class: 'fila' }, boton('Archivo cultural', () => archivo(), 'sec'))],
-      sospechosos: () => [h('p', {}, n ? 'Las señas que coinciden con sus evidencias están marcadas.' : 'Reúna señas para comparar. Estas son las fichas disponibles.'), h('div', { class: 'fichas' }, M.comparar(p).map((s) => ficha(s)))],
-      orden: () => {
-        if (p.orden) return [h('p', { class: 'alerta bien' }, `Orden emitida contra ${SOSPECHOSOS[p.orden].n}, alias ${SOSPECHOSOS[p.orden].alias}.`), h('p', {}, M.esFinal(p) ? 'El objetivo está en esta ciudad. Cierre la terminal y tienda el cerco.' : 'Siga el rastro hasta el destino final para la captura.')];
-        if (n < R.rasgosMinimos) return [h('p', { class: 'alerta' }, `Tiene ${n} de las ${R.rasgosMinimos} señas mínimas. Sin evidencias, ningún juez firma.`), senas()];
-        return [h('p', {}, `Elija a la persona que coincide con todas las señas. La verificación tarda ${R.horas.verificar} h. Un error cuesta ${R.horas.errorOrden} h y ${R.puntos.errorOrden} puntos.`), senas(), h('div', { class: 'fichas' }, M.comparar(p).map((s) => ficha(s, () => verificar(s))))];
-      },
+      expediente: () => [h('p', {}, h('strong', {}, `Caso ${p.caso.id}: ${p.caso.titulo}. `), p.caso.resumen), h('dl', { class: 'datos' }, h('dt', {}, 'Pieza robada'), h('dd', {}, p.caso.pieza), h('dt', {}, 'Plazo'), h('dd', {}, `${dia(M.fecha(p, p.limite))}, ${reloj(M.fecha(p, p.limite))}`), h('dt', {}, 'Orden'), h('dd', {}, p.orden ? `Emitida contra ${SOSPECHOSOS[p.orden].alias}` : 'Pendiente')), h('h3', {}, 'Sobre la persona'), listaPistas(testimonios(), 'Nadie la ha descrito todavía. Pregunte a los testigos cómo era.'), h('h3', {}, 'Sobre el rumbo'), listaPistas(p.pistas.filter((q) => q.tipo === 'destino'), 'Sin pistas de rumbo. Salga a investigar.'), h('div', { class: 'fila' }, boton('Buscar en la base de datos', () => ir('base'), 'pri'), boton('Archivo cultural', () => archivo(), 'sec'))],
+      base: baseDatos,
+      fichas: () => [h('p', {}, `${M.listaSospechosos(p).length} fichas con antecedentes o bajo observación. No todas las personas son culpables.`), h('div', { class: 'fichas' }, M.listaSospechosos(p).map((s) => ficha(s)))],
       ayuda: () => [h('div', { class: 'quien' }, cara(COLABORADORES.esp.a, 'pensativo', 'cara grande'), h('div', {}, h('strong', {}, COLABORADORES.esp.n), h('small', {}, COLABORADORES.esp.rol))), h('p', { class: 'dice', id: 'ayuda-t' }, 'Puedo rastrear llamadas y peajes para decirle el próximo destino sin rodeos. Eso toma tiempo, y a la jefa le baja la nota del informe.'), h('div', { class: 'fila' }, boton(['Pedir el rastreo ', h('small', {}, `${R.horas.ayudaDirecta} h, −${R.puntos.ayudaDirecta} puntos`)], (e) => { const b = e.currentTarget; const r = M.pedirAyuda(p); if (r.agotado) return trasAccion(r); b.disabled = true; escribir($('#ayuda-t'), r.texto); trasAccion(r, refrescar); }))],
     }[x]();
     cambiarCuerpo(v, h('div', { class: 'abas', role: 'tablist' }, abas.map(([k, t]) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(k === x), onclick: () => { audio.fx('clic'); ir(k); } }, t))), ...cont); $(`[aria-selected=true]`, v)?.focus({ preventScroll: true });
   };
-  const senas = () => { const e = Object.entries(p.rasgos); return e.length ? h('ul', { class: 'senas' }, e.map(([c, x]) => h('li', {}, h('small', {}, CATEGORIAS[c]), RASGOS[c][x][0]))) : h('p', { class: 'vacio' }, 'Ninguna todavía. Pregunte a los testigos cómo era la persona.'); };
-  const ficha = (s, fn) => h(fn ? 'button' : 'article', { type: fn ? 'button' : null, class: 'ficha' + (s.no ? ' descartada' : s.si ? ' posible' : ''), onclick: fn }, h('div', { class: 'quien' }, cara(s.a, 'serio'), h('div', {}, h('strong', {}, s.alias), h('small', {}, `${s.n}. ${s.esp}`))), !fn && h('p', {}, s.bio), h('ul', {}, Object.entries(s.r).map(([c, x]) => h('li', { class: c in p.rasgos ? (p.rasgos[c] === x ? 'si' : 'no') : '' }, h('small', {}, CATEGORIAS[c]), h('span', {}, RASGOS[c][x][0])))), h('em', {}, s.si + s.no ? `${s.si} coinciden, ${s.no} no` : 'Sin comparar'));
-  const verificar = (s) => {
-    const w = ventana('Confirmar solicitud', [h('div', { class: 'quien' }, cara(s.a, 'serio', 'cara grande'), h('div', {}, h('strong', {}, s.alias), h('small', {}, s.n))), h('p', {}, '¿Solicita una orden de captura contra esta persona?'), h('div', { class: 'fila' }, boton('Solicitar orden', () => {
-      const r = M.identificar(p, s.id); cerrarVentana(true); if (r.agotado) return trasAccion(r);
-      if (r.ok) { audio.jingle('descubrimiento'); aviso('Orden de captura emitida', 'bien'); } else { audio.fx('error'); aviso(`Las evidencias no corresponden a ${s.alias}. Pierde ${R.horas.errorOrden} h.`, 'mal'); }
-      if (r.descanso) setTimeout(() => aviso(`Se hizo de noche. Descansa ${r.descanso} h.`), 2500); refrescar(); ir('orden');
-    }, 'pri'), boton('Volver', () => cerrarVentana(), 'sec'))]); return w;
-  };
+  // El jugador escribe las características; si una sola ficha coincide, puede pedir la orden.
+  function baseDatos() {
+    if (p.orden) return [h('p', { class: 'alerta bien' }, `Orden de aprehensión emitida contra ${SOSPECHOSOS[p.orden].n}, alias ${SOSPECHOSOS[p.orden].alias}.`), h('p', {}, M.esFinal(p) ? 'El objetivo está en esta ciudad. Cierre la terminal y tienda el cerco.' : 'Siga el rastro hasta el destino final para la captura.'), h('div', { class: 'fichas' }, ficha(SOSPECHOSOS[p.orden], p.criterio))];
+    const cr = (p.criterio ??= {}), salida = h('div', { id: 'resultado', role: 'status' });
+    const limpiar = () => salida.replaceChildren(h('p', { class: 'vacio' }, 'Complete lo que sepa y busque. Lo que no sepa, déjelo en «Sin dato».'));
+    const campo = ([c, n]) => h('label', {}, n, h('select', { 'data-cat': c, onchange: (e) => { cr[c] = e.target.value; limpiar(); } }, h('option', { value: '' }, 'Sin dato'), Object.entries(RASGOS[c]).map(([k, x]) => h('option', { value: k, selected: cr[c] === k }, x[0]))));
+    const consultar = () => {
+      if (!Object.values(cr).some(Boolean)) { audio.fx('error'); return salida.replaceChildren(h('p', { class: 'alerta' }, 'Escriba al menos una característica.')); }
+      const r = M.buscar(p, cr); if (r.agotado) return trasAccion(r); trasAccion(r, refrescar); audio.fx('abrir');
+      const l = r.resultados, uno = l.length === 1;
+      salida.replaceChildren(h('p', { class: 'alerta' + (uno ? ' bien' : '') }, !l.length ? 'Ninguna ficha reúne todas esas características. Relea los testimonios: puede haber un dato equivocado.' : uno ? 'Una sola coincidencia en la base de datos.' : `${l.length} coincidencias. Agregue más características para llegar a una sola.`),
+        uno && h('div', { class: 'fila' }, boton(['Emitir orden de aprehensión ', h('small', {}, horas(R.horas.verificar))], () => emitir(l[0]), 'pri')), h('div', { class: 'fichas' }, l.map((s) => ficha(s, cr))));
+      salida.scrollIntoView({ block: 'nearest' });
+    };
+    const emitir = (s) => {
+      const r = M.identificar(p, s.id);
+      if (r.insuficiente) { audio.fx('error'); return salida.prepend(h('p', { class: 'alerta' }, `El juez pide al menos ${R.rasgosMinimos} testimonios sobre la persona y usted tiene ${testimonios().length}. Siga preguntando.`)); }
+      if (r.agotado) return trasAccion(r);
+      if (r.ok) { audio.jingle('descubrimiento'); aviso('Orden de aprehensión emitida', 'bien'); refrescar(); return ir('base'); }
+      audio.fx('error'); refrescar(); salida.replaceChildren(h('p', { class: 'alerta' }, `Orden denegada: ${s.alias} no corresponde con los testimonios. Pierde ${R.horas.errorOrden} h y ${R.puntos.errorOrden} puntos. Revise las características.`));
+    };
+    limpiar();
+    return [h('div', { class: 'cols base' }, h('div', {}, h('h3', {}, 'Lo que dicen los testigos'), listaPistas(testimonios(), 'Sin testimonios todavía. Pregunte «¿Cómo era esa persona?».')),
+      h('form', { class: 'formulario busqueda', onsubmit: (e) => { e.preventDefault(); audio.desbloquear(); consultar(); } }, h('h3', {}, 'Características'), h('div', { class: 'campos' }, Object.entries(CATEGORIAS).map(campo)), h('button', { type: 'submit', class: 'btn pri' }, 'Buscar coincidencias ', h('small', {}, horas(R.horas.buscar))))), salida];
+  }
   ir(pest);
 }
 
@@ -292,24 +305,24 @@ function archivo(prov = null) {
 }
 
 // ---------- Opciones, instrucciones, créditos ----------
-function aplicar() { const d = document.documentElement; d.classList.toggle('contraste', ajustes.contraste); d.classList.toggle('sin-destellos', ajustes.destellos); d.classList.toggle('sin-anim', ajustes.animaciones); d.style.setProperty('--k', ajustes.texto); audio.volumen(ajustes.volumen); audio.silenciar(ajustes.mudo); }
+function aplicar() { const d = document.documentElement; d.classList.toggle('contraste', ajustes.contraste); d.classList.toggle('sin-destellos', ajustes.destellos); d.classList.toggle('sin-anim', ajustes.animaciones); d.style.setProperty('--k', ajustes.texto); audio.volumen(ajustes.musica, ajustes.efectos); audio.silenciar(ajustes.mudo); }
 function opciones() {
   const chk = (k, t, s) => h('label', { class: 'ajuste' }, h('span', {}, t, s && h('small', {}, s)), h('input', { type: 'checkbox', role: 'switch', checked: ajustes[k], onchange: (e) => { ajustes[k] = e.target.checked; aplicar(); } }));
   const ran = (k, t, min, max, step) => h('label', { class: 'ajuste' }, h('span', {}, t), h('input', { type: 'range', min, max, step, value: ajustes[k], oninput: (e) => { ajustes[k] = +e.target.value; aplicar(); } }));
   const sel = (k, t, os) => h('label', { class: 'ajuste' }, h('span', {}, t), h('select', { onchange: (e) => { ajustes[k] = +e.target.value; aplicar(); } }, os.map(([x, n]) => h('option', { value: x, selected: ajustes[k] === x }, n))));
   const E = document.documentElement, puede = E.requestFullscreen || E.webkitRequestFullscreen;
-  ventana('Opciones', [chk('mudo', 'Silenciar todo el sonido'), ran('volumen', 'Volumen', 0, 1, 0.1), sel('velocidad', 'Velocidad del texto', [[1, 'Lenta'], [2, 'Normal'], [3, 'Rápida'], [0, 'Instantánea']]), sel('texto', 'Tamaño del texto', [[1, 'Normal'], [1.15, 'Grande'], [1.35, 'Muy grande']]), chk('contraste', 'Alto contraste'), chk('destellos', 'Reducir destellos'), chk('animaciones', 'Reducir animaciones'),
+  ventana('Opciones', [chk('mudo', 'Silenciar todo el sonido'), ran('musica', 'Volumen de la música', 0, 1, 0.1), ran('efectos', 'Volumen de los efectos', 0, 1, 0.1), sel('velocidad', 'Velocidad del texto', [[1, 'Lenta'], [2, 'Normal'], [3, 'Rápida'], [0, 'Instantánea']]), sel('texto', 'Tamaño del texto', [[1, 'Normal'], [1.15, 'Grande'], [1.35, 'Muy grande']]), chk('contraste', 'Alto contraste'), chk('destellos', 'Reducir destellos'), chk('animaciones', 'Reducir animaciones'),
     puede ? h('div', { class: 'ajuste' }, h('span', {}, 'Pantalla completa'), boton('Cambiar', () => { const x = document.fullscreenElement || document.webkitFullscreenElement; try { const r = x ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : puede.call(E); r?.catch?.(() => aviso('Este navegador no permite la pantalla completa aquí.')); } catch { aviso('Este navegador no permite la pantalla completa aquí.'); } }, 'sec')) : h('p', { class: 'vacio' }, 'Este dispositivo no permite la pantalla completa desde la página.'),
     h('p', { class: 'vacio' }, 'Teclado: 1 a 4 para las acciones, flechas para moverse, Intro para elegir, Esc para cerrar y H para la ayuda. Los ajustes duran hasta cerrar la página.')]);
 }
 function instrucciones() {
   const s = (t, ...x) => h('section', {}, h('h3', {}, t), x.map((y) => h('p', {}, y)));
-  ventana('Instrucciones', [s('Objetivo', 'Siga el rastro por el Ecuador, averigüe quién cometió el robo, consiga la orden de captura y llegue al destino final antes de que venza el plazo.'),
+  ventana('Instrucciones', [s('Objetivo', 'Siga el rastro por el Ecuador, averigüe quién cometió el robo, consiga la orden de aprehensión y llegue al destino final antes de que venza el plazo.'),
     s('Comandos', 'Ver describe la localidad y su libreta. Viajar abre el mapa. Investigar lleva a los testigos y a los rastros. Terminal guarda el expediente, las fichas y la orden.'),
     s('Investigación y pistas', 'Cada localidad tiene dos testigos y un lugar con rastros. Un testigo suele saber hacia dónde fue la persona; el otro, cómo era. Si nadie vio nada, está fuera de la ruta: regrese.', 'Las pistas describen el próximo destino sin nombrarlo. Compárelas con la lista de destinos conectados.'),
     s('Viajes', `Solo puede ir a localidades conectadas. Bus corto: ${R.viaje.corta} h; medio: ${R.viaje.media} h; largo: ${R.viaje.larga} h; avión y lancha: ${R.viaje.vuelo} h. Son tiempos de juego, no horarios reales.`),
     s('Tiempo', `Visitar un lugar o hacer una pregunta cuesta ${R.horas.visitar} h. Preguntar por la cultura es gratis. A las ${R.descanso.desde}:00 la agencia obliga a descansar hasta las ${R.descanso.hasta}:00, y el plazo sigue corriendo.`),
-    s('Terminal y orden de captura', `Con ${R.rasgosMinimos} señas puede pedir la orden. Elija la única ficha que coincide con todas. Un error cuesta ${R.horas.errorOrden} h y ${R.puntos.errorOrden} puntos. Sin orden no hay captura.`),
+    s('Terminal y orden de aprehensión', 'En «Base de datos» escriba las características que contaron los testigos y busque. Si una sola ficha coincide con todas, puede emitir la orden.', `Cada búsqueda nueva cuesta ${R.horas.buscar} h y emitir la orden, ${R.horas.verificar} h. El juez pide al menos ${R.rasgosMinimos} testimonios. Una orden contra la persona equivocada cuesta ${R.horas.errorOrden} h y ${R.puntos.errorOrden} puntos. Sin orden no hay captura.`),
     s('Puntuación', `Cada caso vale ${R.puntos.base} puntos más ${R.puntos.porHora} por hora sobrante. Restan los destinos errados (${R.puntos.destinoErrado}), los rastreos directos (${R.puntos.ayudaDirecta}) y las órdenes erradas (${R.puntos.errorOrden}). Se conserva su mejor marca de la sesión.`),
     s('Archivo cultural', 'Reúne fichas de las 24 provincias y las cuatro regiones. Lo que cuentan los testigos sobre los lugares son datos reales con su fuente, o marcados como pendientes de contrastar; los delitos, los objetos robados y los personajes son inventados.'),
     s('Sin guardado', 'El progreso existe solo mientras la página siga abierta.')]);

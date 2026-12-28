@@ -28,14 +28,16 @@ test('24 provincias, 4 regiones, datos completos', () => {
   for (const [id, p] of Object.entries(PROVINCIAS)) {
     assert.ok(REGIONES[p.r]); assert.ok(p.t.length > 40);
     assert.ok(Object.values(LOCALIDADES).some((l) => l.p === id), id);
-    assert.equal(LOCALES[id].length, 2);
   }
   for (const [id, l] of Object.entries(LOCALIDADES)) {
-    assert.equal(l.l.length, 3); assert.equal(FICHAS[id].length, 2); assert.ok(PUNTOS[id], id);
+    assert.equal(l.l.length, 3); assert.equal(LOCALES[id].length, 2, id); assert.equal(FICHAS[id].length, 2); assert.ok(PUNTOS[id], id);
     for (const f of FICHAS[id]) assert.ok(f[3] === null || FUENTES[f[3]], id + f[3]);
   }
-  assert.equal(LOCALIDADES.urcuqui.p, 'imbabura');
+  const nombres = Object.values(LOCALES).flat().map((x) => x.n); assert.equal(new Set(nombres).size, nombres.length, 'cada testigo pertenece a una sola localidad');
+  assert.equal(LOCALIDADES.urcuqui.p, 'imbabura'); assert.equal(LOCALIDADES.yachay.p, 'imbabura');
+  for (const [l, r] of [['ibarra', 'físico'], ['pujili', 'allullas'], ['urcuqui', 'físico']]) assert.ok(!LOCALES[l].some((x) => x.rol.includes(r)), l);
 });
+test('cada localidad tiene ilustración propia', async () => { const { PAISAJES } = await import('../js/paisajes.js'); assert.deepEqual(Object.keys(PAISAJES).sort(), Object.keys(LOCALIDADES).sort()); });
 test('mapa: cada localidad cae dentro de su provincia', () => {
   const g = []; for (const s of RLE.split(' ')) { const [a, b] = s.includes(':') ? s.split(':') : [0, s]; for (let i = parseInt(b, 16); i--;) g.push(+a); }
   assert.equal(g.length, ANCHO * ALTO); assert.equal(new Set(g).size, 25);
@@ -95,6 +97,13 @@ test('orden de captura: exige evidencias, rechaza al inocente y penaliza', () =>
   assert.throws(() => M.identificar(p, 'obsidiana'));
   assert.ok(M.identificar(p, 'colibri').ok); assert.throws(() => M.identificar(p, 'colibri'));
   assert.throws(() => M.cercar(p), /destino final/);
+});
+test('base de datos: coincide en todas las características, cobra una vez y es unívoca con los testimonios', () => {
+  const p = M.iniciarCaso(1); assert.throws(() => M.buscar(p, {}));
+  const a = M.buscar(p, { sexo: 'hombre', cabello: '' }); assert.ok(a.resultados.length > 3); assert.equal(p.t, 1);
+  M.buscar(p, { sexo: 'hombre' }); assert.equal(p.t, 1);
+  for (const c of CASOS) { const q = M.iniciarCaso(c.id), r = SOSPECHOSOS[c.culpable].r, cr = Object.fromEntries(c.rasgos.slice(0, -1).filter(Boolean).map((k) => [k, r[k]])); assert.deepEqual(M.buscar(q, cr).resultados.map((s) => s.id), [c.culpable], 'caso ' + c.id); }
+  assert.equal(M.buscar(p, { sexo: 'mujer', cabello: 'rojizo', objeto: 'radio' }).resultados.length, 0);
 });
 test('sin orden no hay captura, pero en el destino final aún se puede resolver', () => {
   const p = M.iniciarCaso(3);

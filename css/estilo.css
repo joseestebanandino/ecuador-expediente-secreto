@@ -165,6 +165,14 @@ small { font-size: .84em; color: var(--tenue); }
 .ficha em { font-style: normal; color: var(--maiz); }
 button.ficha:hover { border-color: var(--papel); }
 
+.cols.base { grid-template-columns: 1fr 1.25fr; } .cols.base h3 { margin-top: 0; } .cols.base .pistas { margin-top: .5rem; }
+.campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; } .campos label { display: grid; gap: .15rem; } .campos select { width: 100%; min-width: 0; }
+.contraste .ficha { background: #000; }
+#resultado { margin-top: 1rem; } #resultado > * + * { margin-top: .6rem; }
+
+select { padding-right: 2rem !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23f2b632' d='M0 0h9v2H8v1H7v1H6v1H5v1H4V5H3V4H2V3H1V2H0z'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right .6rem center !important; background-size: 14px auto !important; }
+.busqueda { align-content: start; }
+
 /* Archivo, opciones, formulario */
 .region > h3 { color: #fff; padding: .2rem .6rem; } .region { background: none; } .region.costa > h3 { background: #a8620f; } .region.sierra > h3 { background: #9c4531; } .region.amazonia > h3 { background: #1f6e44; } .region.galapagos > h3 { background: #6a45a8; }
 .provs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); gap: .4rem; }
@@ -190,7 +198,7 @@ select, .formulario input:not([type=radio]) { -webkit-appearance: none; appearan
   .titulo h1 { font-size: 1.7rem; } .titulo h1 span { font-size: 2.7rem; }
   .juego { grid-template: 'b' auto 'e' auto 'i' 1fr 'c' auto / minmax(0, 1fr); align-content: start; padding: .5rem; gap: .5rem; }
   .barra { gap: .6rem; padding: .3rem .45rem; } .reloj strong, .reloj span { display: block; line-height: 1; } .reloj strong { font-size: 1.7rem; } .reloj span { font-size: .95rem; white-space: nowrap; }
-  .cols { grid-template-columns: minmax(0, 1fr); } .cmd kbd { display: none; }
+  .cols, .cols.base { grid-template-columns: minmax(0, 1fr); } .cmd kbd { display: none; }
   .casos button { grid-template-columns: 2rem 1fr; } .casos .est { grid-column: 2; }
   .cara.grande { width: 84px; height: 84px; } .abas { grid-template-columns: 1fr 1fr; }
   .fondo { padding: .35rem; } .ventana { max-height: 100%; box-shadow: none; }
