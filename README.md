@@ -1,0 +1,20 @@
+# Ecuador: Expediente Secreto
+
+Videojuego web de investigación y viajes por las 24 provincias del Ecuador. Phaser 3 y JavaScript, sin compilación.
+
+- Jugar en local: `npm start` y abrir http://localhost:8080
+- Pruebas del motor: `npm test`
+- Prueba completa en navegador: `python3 -m http.server 8123 &` y `python3 tests/e2e.py` (requiere Playwright)
+- Un solo HTML: `node herramientas/unico.mjs`
+
+| Carpeta | Contenido |
+|---|---|
+| `datos/` | Reglas, geografía, casos, personajes y cultura. Todo lo editable está aquí |
+| `js/motor.js` | Reglas del juego, sin interfaz |
+| `js/main.js` | Interfaz y flujo |
+| `js/escenas.js`, `js/arte.js` | Escenas de Phaser y pixel art por código |
+| `js/audio.js` | Música y efectos sintetizados |
+| `sw.js` | Caché sin conexión. **Suba `VERSION` en cada publicación** |
+
+Los delitos, objetos robados y personajes son ficticios. Fuentes culturales en `FUENTES.md`.
+Licencias de terceros: Phaser (MIT), VT323 y Jersey 10 (OFL), Natural Earth (dominio público).
