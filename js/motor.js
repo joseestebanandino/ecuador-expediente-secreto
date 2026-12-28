@@ -72,7 +72,7 @@ function sortear(p, k, cat, az) {
 export function iniciarCaso(id, semilla = Math.floor(Math.random() * 2 ** 31)) {
   const c = caso(id), az = dado(semilla);
   const p = { caso: c, semilla, ruta: [...c.ruta], loc: c.ruta[0], origen: null, t: 0, limite: plazo(c), estado: 'activo', avance: 0, pistas: [], rasgos: {}, orden: null, ultimaBusqueda: '',
-    errados: 0, ayudas: 0, erroresOrden: 0, fugas: 0, persecucion: new Set(), visitados: new Set(), preguntas: new Set(), viajes: [], mensajeVisto: false, puntos: 0 };
+    errados: 0, ayudas: 0, erroresOrden: 0, fugas: 0, vistos: new Set(), rastros: [], visitados: new Set(), preguntas: new Set(), viajes: [], mensajeVisto: false, puntos: 0 };
   const cats = mezclar(Object.keys(CATEGORIAS), az); while (cats.length < c.ruta.length - 1) cats.splice(1 + Math.floor(az() * cats.length), 0, null);
   p.saben = c.ruta.map((_, k) => sortear(p, k, cats[k] || null, az));
   return p;
@@ -92,9 +92,16 @@ export function viajar(p, dest) {
   if (k < 0) p.errados++; else p.avance = Math.max(p.avance, k);
   return { origen, dest, ...v, ...avanzar(p, v.horas) };
 }
-// La primera vez que se llega al escondite hay persecución.
-export const hayPersecucion = (p) => p.estado === 'activo' && esFinal(p) && !p.persecucion.has(p.loc);
-export const verPersecucion = (p) => p.persecucion.add(p.loc);
+// La primera vez que se llega al último destino se ve a la persona esconderse.
+export const hayEscondite = (p) => p.estado === 'activo' && esFinal(p) && !p.vistos.has(p.loc);
+export const verEscondite = (p) => p.vistos.add(p.loc);
+// Rastro: al acertar una parada intermedia, a veces (al azar) una escena confirma que la persona pasó por ahí. Una vez por localidad.
+export const RASTROS = ['sombra', 'moto', 'tarjeta', 'huellas', 'vecino', 'bus'];
+export function rastro(p) {
+  const k = parada(p); if (p.estado !== 'activo' || k < 1 || esFinal(p) || p.vistos.has(p.loc)) return null;
+  p.vistos.add(p.loc); const az = dado(p.semilla ^ sello('rastro' + p.loc)); if (az() >= R.probRastro) return null;
+  const libres = RASTROS.filter((t) => !p.rastros.includes(t)), t = (libres.length ? libres : RASTROS)[Math.floor(az() * (libres.length || RASTROS.length))]; p.rastros.push(t); return t;
+}
 
 export const testigos = (loc) => LOCALES[loc];
 export const costeVisita = (p, i) => (p.visitados.has(p.loc + i) ? 0 : R.horas.visitar);

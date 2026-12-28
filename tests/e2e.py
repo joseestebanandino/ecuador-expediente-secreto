@@ -62,6 +62,7 @@ async def resolver(p, n, fotos=False, fuga=False):
         dest = await p.evaluate("""async t=>{const P=(await import('./datos/pistas.js')).PISTAS,G=await import('./datos/geografia.js');const l=Object.keys(P).find(k=>P[k].some(x=>t.includes(x)));return G.LOCALIDADES[l].n}""", t); await p.keyboard.press('Escape'); await viajar(p, dest); await pasar(p); print('  escapó a', dest)
     await p.click('.cerco'); await cine(p); await p.wait_for_timeout(300)
     if fotos: await foto(p, 'captura')
+    if not fuga and n == 3: assert await p.locator('.marco canvas').count()
     if fuga: await btn(p, 'Leer el informe'); assert await p.get_by_text('Fugas sin orden').count(); pts = await p.locator('.puntos dd').last.inner_text(); await btn(p, 'Continuar'); await pasar(p); await btn(p, 'Ir al tablero'); return int(pts)
     await btn(p, 'Leer el informe'); 
     if fotos: await foto(p, 'informe')
@@ -77,8 +78,10 @@ async def main():
         b = await pw.chromium.launch()
         # 1. Campaña completa
         c = await b.new_context(viewport={'width': 1280, 'height': 720}, service_workers='block'); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await empezar(p); await foto(p, 'tablero')
+        await p.evaluate("window.__v=new Set();setInterval(()=>{const h=document.querySelector('.cine h2');h&&__v.add(h.textContent)},40)")
         for n in range(1, 8): print('caso', n, await resolver(p, n, fotos=n == 1, fuga=n == 2), 'puntos')
         print('combinaciones de testigos vistas:', len(patrones)); assert len(patrones) > 6
+        vistas = await p.evaluate('[...__v]'); assert 'Pasó por aquí' in vistas and 'Alguien se esconde' in vistas, vistas; print('rastros y escondite vistos')
         assert await p.get_by_text('Campaña completada').count(); await foto(p, 'final'); await btn(p, 'Volver al tablero'); assert await p.locator('.casos .hecho').count() == 7
         # 2. Repetición sin introducción, orden equivocada, ayuda y plazo agotado
         await reto(p, 2); assert await p.locator('.charla .cuenta').inner_text() == '1 / 1'; await pasar(p)
@@ -95,7 +98,7 @@ async def main():
             if i == 0: await foto(q, 'movil-viaje')
             if i < 5: await btn(q, 'Saltar')
             else:
-                await q.wait_for_selector('.cine h2:has-text("Fugitivo")', timeout=9000); await q.wait_for_timeout(1900); await foto(q, 'movil-persecucion')
+                await q.wait_for_selector('.cine h2:has-text("esconde")', timeout=12000); await q.wait_for_timeout(5000); await foto(q, 'movil-escondite')
             await cine(q)
             while await q.locator('.charla').count(): await q.locator('.charla .btn.pri').click()
         await q.click('.cerco'); await btn(q, 'sin orden'); await q.wait_for_timeout(3000); await foto(q, 'movil-arresto'); await cine(q); assert await q.get_by_role('heading', name='ha escapado').count(); await c2.close(); print('animaciones completas ok')
@@ -119,7 +122,7 @@ async def main():
             await p.locator('#cmd4').tap(); await p.get_by_role('tab', name='Fichas').tap(); await desborde(p, nom + ' terminal'); await p.get_by_role('tab', name='Base de datos').tap(); await desborde(p, nom + ' base'); await foto(p, nom + '-base'); await foto(p, nom + '-terminal'); await c.close()
         print('tamaños revisados')
         # 6. Caché y sin conexión
-        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=25}")
+        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=26}")
         await c.set_offline(True); await p.wait_for_timeout(300); assert await p.locator('#red').is_visible(); await p.close(); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await empezar(p); await reto(p, 1); await pasar(p); assert await p.locator('.juego canvas').count(); await c.set_offline(False); await p.wait_for_timeout(300); assert not await p.locator('#red').is_visible(); await c.close(); print('sin conexión ok')
         await b.close()
     print('ERRORES:', errs or 'ninguno'); sys.exit(bool(errs))

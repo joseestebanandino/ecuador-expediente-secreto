@@ -1,7 +1,7 @@
 // Pixel art original dibujado por código en canvas de baja resolución (sin archivos de imagen).
 import { PROVS, RLE, ANCHO, ALTO, PUNTOS } from '../datos/mapa.js';
 import { PROVINCIAS } from '../datos/geografia.js';
-import { pintar } from './paisajes.js';
+import { pintar, pintarFija } from './paisajes.js';
 
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
 const azar = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -12,6 +12,7 @@ const disco = (g, cx, cy, r, c) => { g.fillStyle = c; for (let y = -r; y <= r; y
 const elipse = (g, cx, cy, rx, ry, c) => { g.fillStyle = c; for (let y = -ry; y <= ry; y++) { const w = (rx * Math.sqrt(1 - (y * y) / (ry * ry + 0.01))) | 0; g.fillRect((cx - w) | 0, (cy + y) | 0, w * 2 + 1, 1); } };
 function sombra(c, k = 0.75) { const n = parseInt(c.slice(1), 16); return `rgb(${((n >> 16) * k) | 0},${(((n >> 8) & 255) * k) | 0},${((n & 255) * k) | 0})`; }
 const cache = {};
+export const lamina = (loc) => pintarFija(loc);
 export const escena = (loc) => { if (cache[loc]) return cache[loc]; const k = Object.keys(cache).filter((x) => !['portada', 'noche'].includes(x)); if (k.length > 2) delete cache[k[0]]; return (cache[loc] = pintar(loc)); }; // solo las últimas, para no llenar la memoria
 
 export const portada = () => escena('portada'), escenaCaptura = () => escena('noche');
@@ -98,3 +99,9 @@ export function mapa() {
   return c;
 }
 export { PUNTOS, ANCHO as MAPA_W, ALTO as MAPA_H };
+
+// Del retrato (cara) a la figura de cuerpo entero que usa el pincel
+export function figura(a) {
+  const x = new Set(a.x), F = a.s === 'm', largo = ['trenza', 'cola', 'largo'].includes(a.e);
+  return { piel: PIEL[a.t], pelo: PELO[a.p], ropa: a.c, pan: '#33333f', falda: F && (a.e === 'trenza' || a.e === 'mono' || a.e === 'turbante') ? (a.c2 || '#3a3050') : undefined, trenza: largo && F ? 1 : 0, som: x.has('sombreroblanco') ? '#f7efd9' : x.has('sombrero') || x.has('casco') ? (x.has('casco') ? '#ffd60a' : '#7a5236') : a.e === 'turbante' ? (a.c2 || '#fcbf49') : undefined, gorra: x.has('gorra') ? a.c : x.has('boina') ? '#3a2f4a' : undefined, gafas: x.has('gafas') ? '#f2c14e' : undefined, barba: x.has('barba') ? 1 : 0, bigote: x.has('bigote') ? 1 : 0, faja: x.has('delantal') ? '#f8f4ea' : undefined };
+}

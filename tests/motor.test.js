@@ -109,10 +109,10 @@ test('base de datos: coincide en todas las características y cobra una sola vez
 test('sin orden la persona huye a otro escondite y el caso sigue siendo resoluble', () => {
   for (let s = 1; s < 40; s++) {
     const p = M.iniciarCaso((s % 7) + 1, s * 13); for (const l of p.caso.ruta.slice(1)) M.viajar(p, l);
-    assert.ok(M.hayPersecucion(p)); M.verPersecucion(p); assert.ok(!M.hayPersecucion(p));
+    assert.ok(M.hayEscondite(p)); M.verEscondite(p); assert.ok(!M.hayEscondite(p));
     const loc = p.loc, r = M.cercar(p); assert.equal(r.arresto, false); assert.equal(p.estado, 'activo'); assert.equal(p.fugas, 1); assert.ok(!M.esFinal(p)); assert.throws(() => M.cercar(p));
     const k = M.parada(p), i = p.saben[k].rumbo[0]; M.visitar(p, i); assert.ok(M.preguntar(p, i, 'destino').util); assert.notEqual(M.region(p.ruta.at(-1)), M.region(loc));
-    p.rasgos = { sexo: 1, cabello: 1, objeto: 1 }; assert.ok(M.identificar(p, p.caso.culpable).ok); M.viajar(p, p.ruta.at(-1)); assert.ok(M.hayPersecucion(p)); assert.ok(M.cercar(p).arresto); assert.equal(M.puntuar(p).fugas, -R.puntos.fuga);
+    p.rasgos = { sexo: 1, cabello: 1, objeto: 1 }; assert.ok(M.identificar(p, p.caso.culpable).ok); M.viajar(p, p.ruta.at(-1)); assert.ok(M.hayEscondite(p)); assert.ok(M.cercar(p).arresto); assert.equal(M.puntuar(p).fugas, -R.puntos.fuga);
   }
 });
 test('plazo agotado: el caso termina y se puede reintentar', () => {
@@ -150,4 +150,14 @@ test('juego aleatorio: nunca se alcanza un estado imposible', () => {
     assert.notEqual(p.estado, 'activo');
     if (p.estado === 'capturado') assert.ok(p.puntos >= R.puntos.minimo);
   }
+});
+
+test('rastros: solo en paradas acertadas, una vez por lugar, al azar y nunca en ciudades equivocadas', () => {
+  let si = 0, no = 0; const tipos = new Set();
+  for (let s = 1; s < 200; s++) {
+    const p = M.iniciarCaso((s % 7) + 1, s * 4099); assert.equal(M.rastro(p), null, 'en el origen no hay rastro');
+    const mal = M.destinos(p).find((d) => !p.ruta.includes(d.id)); M.viajar(p, mal.id); assert.equal(M.rastro(p), null); M.viajar(p, p.ruta[0]);
+    for (const l of p.ruta.slice(1)) { M.viajar(p, l); const t = M.rastro(p); if (M.esFinal(p)) assert.equal(t, null); else { t ? (si++, tipos.add(t)) : no++; assert.equal(M.rastro(p), null, 'no se repite'); } }
+  }
+  assert.equal(tipos.size, M.RASTROS.length); assert.ok(Math.abs(si / (si + no) - R.probRastro) < 0.06, `${si / (si + no)}`);
 });

@@ -20,7 +20,7 @@ const boton = (t, fn, cls = '', extra = {}) => h('button', { type: 'button', cla
 const urls = {};
 const cara = (a, expr = 'neutral', clase = 'cara') => { const k = JSON.stringify(a) + expr; urls[k] ??= Arte.retrato(a, expr).toDataURL(); return h('img', { src: urls[k], alt: '', class: clase, width: 48, height: 48 }); };
 const caraOculta = () => { urls.sil ??= Arte.silueta().toDataURL(); return h('img', { src: urls.sil, alt: '', class: 'cara', width: 48, height: 48 }); };
-const miniatura = (loc) => { if (!urls['m' + loc]) { const c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(Arte.escena(loc), 0, 0, 640, 360); urls['m' + loc] = c.toDataURL(); } return urls['m' + loc]; };
+const miniatura = (loc) => { if (!urls['m' + loc]) { const c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(Arte.lamina(loc), 0, 0, 640, 360); urls['m' + loc] = c.toDataURL(); } return urls['m' + loc]; };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const dia = (d) => `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
 const reloj = (d) => String(d.getUTCHours()).padStart(2, '0') + ':00';
@@ -184,7 +184,7 @@ function viajar() {
   lz.addEventListener('click', (e) => { const c = Esc.lienzoJuego().getBoundingClientRect(), x = ((e.clientX - c.left) / c.width) * 480, y = ((e.clientY - c.top) / c.height) * 270; const m = ds.map((d) => [Math.min(Math.hypot(d._xy[0] - x, d._xy[1] - y), Math.hypot(Arte.PUNTOS[d.id][0] - x, Arte.PUNTOS[d.id][1] - y)), d]).sort((a, b) => a[0] - b[0])[0]; if (m && m[0] < 24) { audio.fx('clic'); elegir(m[1]); } });
   function partir(d) {
     const hora = M.fecha(p).getUTCHours(), r = M.viajar(p, d.id); cerrarTodo(); audio.jingle('viaje');
-    cine(`Rumbo a ${nomLoc(d.id).split(' (')[0]}`, 'viaje', { origen: r.origen, dest: d.id, tipo: d.tipo, hora, genero: sesion.perfil.genero }, `Viaje en ${R.nombreViaje[d.tipo]}, ${d.horas} horas.`, () => trasAccion(r, () => { panel(); if (M.hayPersecucion(p)) persecucion(); else mensajeVillana(); }));
+    cine(`Rumbo a ${nomLoc(d.id).split(' (')[0]}`, 'viaje', { origen: r.origen, dest: d.id, tipo: d.tipo, hora, horas: d.horas, genero: sesion.perfil.genero }, `Viaje en ${R.nombreViaje[d.tipo]}, ${d.horas} horas.`, () => trasAccion(r, () => { panel(); if (M.hayEscondite(p)) return escondite(); const t = M.rastro(p); if (t) verRastro(t); else mensajeVillana(); }));
   }
 }
 // ---------- Secuencias animadas: siempre se pueden saltar ----------
@@ -194,9 +194,11 @@ function cine(titulo, escena, datos, texto, fin, visible = texto) {
   ventana(titulo, [lz, h('div', { class: 'fila' }, h('p', { class: 'vacio', 'aria-label': texto }, visible), boton('Saltar', () => Esc.saltar(), 'sec'))], { cerrar: false, clase: 'cine' });
   Esc.colocar(lz); Esc.mostrar(escena, { ...datos, alTerminar: () => { cerrarTodo(); fin(); } }, texto);
 }
-function persecucion() {
-  M.verPersecucion(p); audio.musica('persecucion');
-  cine('¡Fugitivo a la vista!', 'persecucion', { loc: p.loc, hora: M.fecha(p).getUTCHours(), genero: sesion.perfil.genero }, 'Una persona encapuchada corre, salta y lanza objetos. Usted los esquiva todos.', () => { panel(); aviso(p.orden ? 'Se esconde en esta ciudad. Tienda el cerco.' : 'Se esconde en esta ciudad, pero usted no tiene la orden de aprehensión.', p.orden ? 'bien' : ''); $('.cerco')?.focus({ preventScroll: true }); }, '¡Cuidado con lo que lanza!');
+const RASTRO = { sombra: 'Alguien corre por los tejados y desaparece.', moto: 'Una persona encapuchada escapa en moto.', tarjeta: 'Alguien deja caer una tarjeta de vidrio negro al huir.', huellas: 'Hay huellas recientes que llevan hasta la esquina.', vecino: 'Una persona del lugar señala por dónde huyó alguien con capucha.', bus: 'Alguien con capucha baja de un bus y sale corriendo.' };
+function verRastro(t) { audio.jingle('descubrimiento'); cine('Pasó por aquí', 'rastro', { loc: p.loc, hora: M.fecha(p).getUTCHours(), tipo: t }, RASTRO[t], () => { panel(); aviso('Va por buen camino: la persona buscada estuvo aquí.', 'bien'); mensajeVillana(); }); }
+function escondite() {
+  M.verEscondite(p); audio.musica('persecucion');
+  cine('Alguien se esconde', 'escondite', { loc: p.loc, hora: M.fecha(p).getUTCHours(), genero: sesion.perfil.genero }, 'Una persona encapuchada se oculta entre cajas y puestos. Usted la busca con la linterna, pero trepa y se pierde entre los tejados.', () => { panel(); aviso(p.orden ? 'Sigue en esta ciudad. Tienda el cerco.' : 'Sigue en esta ciudad, pero usted no tiene la orden de aprehensión.', p.orden ? 'bien' : ''); $('.cerco')?.focus({ preventScroll: true }); }, 'Busque con cuidado. No puede estar lejos.');
 }
 function mensajeVillana() {
   if (p.mensajeVisto || M.parada(p) < Math.floor(p.caso.ruta.length / 2)) return; p.mensajeVisto = true;
@@ -292,7 +294,7 @@ function capturada() {
   const s = SOSPECHOSOS[p.caso.culpable], f = M.puntuar(p), res = M.cerrarCaso(sesion, p); audio.musica(null); audio.jingle('captura');
   const lz = h('div', { class: 'marco' }), t = h('p', { class: 'dice' }), fila = (a, b) => [h('dt', {}, a), h('dd', {}, b)];
   const v = ventana(`${s.alias}, bajo custodia`, [lz, t, h('div', { class: 'fila' }, boton('Leer el informe', () => { if (escritura) return escritura(); informe(); }, 'pri'))], { cerrar: false });
-  Esc.colocar(lz); Esc.mostrar('captura', { aspecto: s.a, clave: p.caso.culpable }, `Captura de ${s.n}`); escribir(t, T(p.caso.captura));
+  Esc.colocar(lz); Esc.mostrar('captura', { aspecto: s.a, clave: p.caso.culpable, alias: s.alias, pieza: p.caso.pieza, fecha: dia(M.fecha(p)), ciudad: nomLoc(p.loc).split(' (')[0] }, `La policía sube a ${s.n} a un patrullero. La noticia sale en primera plana.`); escribir(t, T(p.caso.captura));
   const informe = () => { Esc.colocar($('.escena .marco')); cambiarCuerpo(v, h('dl', { class: 'datos puntos' }, ...fila('Caso resuelto', f.base), ...fila(`Tiempo sobrante (${M.restante(p)} h)`, '+' + f.tiempo), ...(p.errados ? fila(`Destinos errados (${p.errados})`, f.errados) : []), ...(p.ayudas ? fila(`Rastreos (${p.ayudas})`, f.ayudas) : []), ...(p.erroresOrden ? fila(`Órdenes erradas (${p.erroresOrden})`, f.ordenes) : []), ...(p.fugas ? fila(`Fugas sin orden (${p.fugas})`, f.fugas) : []), ...fila('Total', f.total)), h('p', {}, `Rango actual: ${M.rango(sesion)}.`, res.record && repeticion ? ' Nueva mejor marca de la sesión.' : '', res.nuevo ? ' Se abre un nuevo expediente.' : ''), h('div', { class: 'fila' }, boton('Continuar', () => { cerrarVentana(true); dialogo('Informe final', p.caso.epilogo, preguntasFinales, { musica: p.caso.id === 7 ? 'menu' : 'villana' }); }, 'pri'))); $('.ventana h2').textContent = 'Informe del caso'; };
 }
 function preguntasFinales() {
@@ -310,7 +312,7 @@ function fracaso() {
   M.cerrarCaso(sesion, p); panelFijo(); audio.musica(null); audio.jingle('fracaso');
   const lz = h('div', { class: 'marco' }), id = p.caso.id;
   ventana('El rastro se enfrió', [lz, h('p', {}, 'Se acabó el plazo y quien buscaba ya cruzó la frontera. Nunca supimos quién era. El caso sigue abierto: puede reintentarlo cuando quiera, aunque los testigos no serán los mismos.'), h('div', { class: 'fila' }, boton('Reintentar el caso', () => { cerrarTodo(); empezar(id); }, 'pri'), boton('Volver al tablero', tablero, 'sec'))], { cerrar: false });
-  Esc.colocar(lz); Esc.mostrar('captura', { exito: false }, 'La persona buscada escapa');
+  Esc.colocar(lz); Esc.mostrar('captura', { fecha: dia(M.fecha(p)) }, 'La persona buscada escapa. El periódico pregunta quién fue.');
 }
 const panelFijo = () => { const n = $('.comandos'); if (n) n.inert = true; };
 
@@ -343,7 +345,8 @@ function instrucciones() {
     s('Viajes', `El mapa ofrece destinos de todas las regiones; solo uno sigue el rastro. El transporte depende de la distancia: bus, de ${R.viaje.corta} a ${R.viaje.larga} h; avión, ${R.viaje.vuelo} h; lancha entre islas, ${R.viaje.lancha} h. Son tiempos de juego, no horarios reales.`),
     s('Tiempo', `Visitar un lugar o hacer una pregunta cuesta ${R.horas.visitar} h. Preguntar por la cultura es gratis. A las ${R.descanso.desde}:00 la agencia obliga a descansar hasta las ${R.descanso.hasta}:00, y el plazo sigue corriendo.`),
     s('Terminal y orden de aprehensión', 'En «Base de datos» escriba las características que contaron los testigos y busque. Si una sola ficha coincide con todas, puede emitir la orden.', `Cada búsqueda nueva cuesta ${R.horas.buscar} h y emitir la orden, ${R.horas.verificar} h. El juez pide al menos ${R.rasgosMinimos} testimonios. Una orden contra la persona equivocada cuesta ${R.horas.errorOrden} h y ${R.puntos.errorOrden} puntos. `),
-    s('Persecución y arresto', `En el último destino verá a la persona buscada. Pulse «Tender el cerco» para llamar a la policía. Con orden, la detienen. Sin orden, escapa a otra ciudad y usted pierde ${R.horas.fuga} h y ${R.puntos.fuga} puntos. Las animaciones se pueden saltar.`),
+    s('Rastros', 'Al acertar una parada, a veces verá una señal de que la persona pasó por ahí. No siempre ocurre: si no la ve, pregunte a los testigos.'),
+    s('Escondite y arresto', `En el último destino verá a la persona buscada ocultarse. Pulse «Tender el cerco» para llamar a la policía. Con orden, la detienen. Sin orden, escapa a otra ciudad y usted pierde ${R.horas.fuga} h y ${R.puntos.fuga} puntos. Las animaciones se pueden saltar.`),
     s('Puntuación', `Cada caso vale ${R.puntos.base} puntos más ${R.puntos.porHora} por hora sobrante. Restan los destinos errados (${R.puntos.destinoErrado}), los rastreos directos (${R.puntos.ayudaDirecta}) , las órdenes erradas (${R.puntos.errorOrden}) y las fugas (${R.puntos.fuga}). Se conserva su mejor marca de la sesión.`),
     s('Archivo cultural', 'Reúne fichas de las 24 provincias y las cuatro regiones. Lo que cuentan los testigos sobre los lugares son datos reales con su fuente, o marcados como pendientes de contrastar; los delitos, los objetos robados y los personajes son inventados.'),
     s('Sin guardado', 'El progreso existe solo mientras la página siga abierta.')]);

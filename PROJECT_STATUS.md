@@ -1,16 +1,16 @@
 # Estado del proyecto
 
 **Objetivo:** videojuego educativo de investigación en siete casos por el Ecuador.
-**Versión:** v0.4.0. Campaña completa y jugable. **No publicada en GitHub Pages.**
-**Último commit funcional y tag estable:** `v0.4.0` (rama `master`).
+**Versión:** v0.5.0. Campaña completa y jugable. **No publicada en GitHub Pages.**
+**Último commit funcional y tag estable:** `v0.5.0` (rama `master`).
 
 ## Terminado
 Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes, base de datos con 18 fichas, 24 provincias, 30 localidades, 90 fichas ampliadas, mapa, terminal, puntuación, tutorial, preguntas, siete melodías suaves, accesibilidad y diseño adaptable.
 
 ## Probado (Chromium)
-- 18 pruebas del motor, incluidas 700 partidas aleatorias.
+- 19 pruebas del motor, incluidas 700 partidas aleatorias.
 - Campaña completa con clics reales, preguntando a los tres testigos; fuga sin orden y captura posterior en otra ciudad (caso 2).
-- Viaje, persecución y arresto con la animación completa, sin saltarlos.
+- Viaje, escondite y arresto con la animación completa, sin saltarlos.
 - Orden denegada sin evidencias, ayuda, plazo agotado y reintento.
 - Teclado, audio activo, seis tamaños de pantalla y texto grande.
 - Sin conexión, reconexión, apertura posterior sin conexión y cambio de versión de la caché.
@@ -33,9 +33,12 @@ Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes,
 - Cada localidad tiene tres testigos propios, coherentes con el lugar que atienden, y una ilustración propia de 960x540 (`js/paisajes.js`, pintada con `js/pincel.js`).
 - Las rutas saltan siempre de una región a otra. El transporte sale de la distancia en el mapa, y cada parada ofrece seis destinos.
 - Quién sabe el rumbo y quién vio a la persona se sortea en cada partida (semilla en `iniciarCaso`). Al menos un testigo sabe cada cosa.
-- Ningún texto previo a la captura revela a la persona buscada; una prueba lo comprueba. En la persecución va encapuchada.
+- Ningún texto previo a la captura revela a la persona buscada; una prueba lo comprueba. En los rastros y el escondite va encapuchada.
 - Sin orden, la persona huye a otra región: se pierden horas y puntos, y los testigos del lugar vieron hacia dónde fue.
 - Pistas de rumbo por destino en `datos/pistas.js`: cuatro por localidad.
+- Rastros: al acertar una parada, 60 % de probabilidad (`probRastro`) de una de seis escenas. En una ciudad equivocada no aparece nunca.
+- Las personas que nada tapa no se pintan en la ilustración: `js/vida.js` las anima. Si cambia una ilustración, ejecute `herramientas/censo.py`.
+- Cada viaje pinta la ciudad de destino antes de arrancar, para que la llegada no se trabe.
 - Solo se conservan en memoria las últimas localidades pintadas.
 - Yachay y Urcuquí son localidades distintas; ambas en Imbabura, cantón Urcuquí.
 - Orden de aprehensión: el jugador escribe las características en la base de datos; una sola coincidencia permite pedirla.

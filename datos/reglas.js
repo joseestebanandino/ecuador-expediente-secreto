@@ -10,6 +10,7 @@ export const REGLAS = {
   // El transporte depende solo de la distancia en el mapa: [km máximos, tipo]
   viaje: { corta: 2, media: 4, larga: 6, vuelo: 5, lancha: 3 }, tramos: [[110, 'corta'], [260, 'media'], [430, 'larga']],
   nombreViaje: { corta: 'bus', media: 'bus', larga: 'bus', vuelo: 'avión', lancha: 'lancha' },
+  probRastro: 0.6,            // probabilidad de ver una huella al acertar una parada
   opcionesViaje: 6,           // destinos ofrecidos en cada localidad
   descanso: { desde: 23, hasta: 7 },
   margenPlazo: 1.35,          // plazo = recorrido de referencia × margen
