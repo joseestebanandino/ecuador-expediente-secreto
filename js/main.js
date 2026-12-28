@@ -337,7 +337,11 @@ addEventListener('online', () => { red(); aviso('Conexión recuperada', 'bien');
 addEventListener('beforeunload', (e) => { if (sesion) { e.preventDefault(); e.returnValue = ''; } });
 async function trabajador() {
   if (!('serviceWorker' in navigator) || !/^http/.test(location.protocol) || window.SIN_SW) return;
-  try { const r = await navigator.serviceWorker.register('./sw.js'); r.addEventListener('updatefound', () => { const n = r.installing; n?.addEventListener('statechange', () => { if (n.state === 'installed' && navigator.serviceWorker.controller) aviso('Hay una versión nueva. Se usará la próxima vez que abra el juego.'); }); }); } catch { /* sin caché: el juego funciona igual en línea */ }
+  try {
+    const r = await navigator.serviceWorker.register('./sw.js'), nueva = () => { if (navigator.serviceWorker.controller) aviso('Hay una versión nueva. Se usará cuando cierre y vuelva a abrir el juego.'); };
+    const vigila = (n) => n?.addEventListener('statechange', () => n.state === 'installed' && nueva());
+    if (r.waiting) nueva(); else vigila(r.installing); r.addEventListener('updatefound', () => vigila(r.installing));
+  } catch { /* sin caché: el juego funciona igual en línea */ }
 }
 aplicar(); red();
 (async () => {

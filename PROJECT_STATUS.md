@@ -1,8 +1,8 @@
 # Estado del proyecto
 
 **Objetivo:** videojuego educativo de investigación en siete casos por el Ecuador.
-**Versión:** v0.1.0. Campaña completa y jugable. **No publicada en GitHub Pages.**
-**Último commit funcional y tag estable:** `v0.1.0` (rama `master`).
+**Versión:** v0.1.1. Campaña completa y jugable. **No publicada en GitHub Pages.**
+**Último commit funcional y tag estable:** `v0.1.1` (rama `master`).
 
 ## Terminado
 Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes, tres personas de interés, 24 provincias, 29 localidades, 58 fichas ampliadas, mapa, terminal, puntuación, tutorial, preguntas, ocho melodías, accesibilidad y diseño adaptable.
