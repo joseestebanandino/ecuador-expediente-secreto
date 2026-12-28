@@ -5,6 +5,7 @@ Videojuego web de investigación y viajes por las 24 provincias del Ecuador. Pha
 - Jugar en local: `npm start` y abrir http://localhost:8080
 - Pruebas del motor: `npm test`
 - Prueba completa en navegador: `python3 -m http.server 8123 &` y `python3 tests/e2e.py` (requiere Playwright)
+- Prueba en WebKit (Safari): `tests/webkit.py` (instrucciones en el archivo)
 - Un solo HTML: `node herramientas/unico.mjs`
 
 | Carpeta | Contenido |

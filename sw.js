@@ -1,8 +1,8 @@
 // Caché de la aplicación (NUNCA de la partida). Al publicar, cambie VERSION: se descarga todo el juego
 // en una caché nueva y la versión antigua sigue activa hasta que se cierren sus pestañas.
-const VERSION = 'v0.1.1';
+const VERSION = 'v0.2.0';
 const CACHE = 'expediente-' + VERSION;
-const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icono.svg', 'css/estilo.css', 'vendor/phaser.min.js', 'fuentes/vt323.woff2', 'fuentes/jersey10.woff2',
+const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icono.svg', 'icono-180.png', 'icono-512.png', 'css/estilo.css', 'vendor/phaser.min.js', 'fuentes/vt323.woff2', 'fuentes/jersey10.woff2',
   'js/main.js', 'js/motor.js', 'js/arte.js', 'js/escenas.js', 'js/audio.js',
   'datos/reglas.js', 'datos/geografia.js', 'datos/cultura.js', 'datos/personajes.js', 'datos/casos.js', 'datos/mapa.js'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ARCHIVOS.map((u) => new Request(u, { cache: 'reload' }))))));

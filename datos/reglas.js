@@ -1,9 +1,9 @@
 // Reglas centrales: TODOS los costes de tiempo y puntos viven aquí. Los casos no definen horas.
 export const NOMBRES = {
   juego: 'Ecuador: Expediente Secreto',
-  // PROVISIONALES hasta que el usuario elija (ver NOMBRES.md)
-  agencia: 'La Agencia', agenciaLarga: 'Agencia de investigación especial (nombre provisional)',
-  red: 'La Red',
+  // Organizaciones ficticias (ver NOMBRES.md)
+  agencia: 'ANIE', agenciaLarga: 'Agencia Nacional de Investigación Especial',
+  red: 'La Vitrina Negra',
 };
 export const REGLAS = {
   horas: { visitar: 1, preguntar: 1, cultura: 0, verificar: 2, errorOrden: 4, ayudaDirecta: 2, cerco: 1 },

@@ -1,18 +1,10 @@
-# Nombres por decidir
+# Nombres definitivos
 
-Los nombres actuales, «La Agencia» y «La Red», son provisionales. Se cambian en `NOMBRES` de `datos/reglas.js`.
+Elegidos por el autor el 27 de diciembre de 2026. Se definen en `NOMBRES` de `datos/reglas.js`.
 
-## Agencia
+- Agencia: **ANIE**, Agencia Nacional de Investigación Especial.
+- Organización criminal: **La Vitrina Negra**.
 
-1. **MITAD**: Misión de Investigación y Tareas de Alta Dificultad. Alude a la mitad del mundo. La búsqueda no devolvió ninguna organización con esa sigla. Riesgo: es una palabra común. **Recomendada.**
-2. **CENIT**: Central Ecuatoriana de Investigación Territorial. En el ecuador el Sol alcanza el cenit. Riesgo alto: CENIT es una ONG de Quito dedicada a niñas y niños trabajadores.
-3. **ANIE**: Agencia Nacional de Investigación Especial. La más literal. La búsqueda no devolvió coincidencia exacta, pero recuerda a la UIES (unidad policial extinta) y a la ANI chilena.
+Ambas son ficticias. La búsqueda web no devolvió una coincidencia exacta para la agencia, pero el nombre suena institucional y recuerda a la UIES (unidad policial extinta del Ecuador) y a la ANI de Chile. Por eso los créditos aclaran que no existe relación. No haber encontrado coincidencias no significa que el nombre esté jurídicamente disponible.
 
-Se descartó DINAE: desde 2026 es una dirección real de la Policía Nacional del Ecuador.
-No encontrar coincidencias en una búsqueda no significa que un nombre esté jurídicamente disponible.
-
-## Organización criminal
-
-1. **La Vitrina Negra**: un museo clandestino donde lo robado se exhibe para nadie. **Recomendada**, por su vínculo con Obsidiana.
-2. **Nudo Ciego**: una red de intermediarios en la que nadie conoce a quien ata el siguiente nudo.
-3. **El Gabinete de Sombras**: evoca los gabinetes de curiosidades de los coleccionistas.
+Alternativas descartadas: MITAD, CENIT (es una ONG de Quito), Nudo Ciego y El Gabinete de Sombras.

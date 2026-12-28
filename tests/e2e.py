@@ -83,7 +83,7 @@ async def main():
             await p.locator('#cmd4').tap(); await p.get_by_role('tab', name='Sospechosos').tap(); await desborde(p, nom + ' terminal'); await foto(p, nom + '-terminal'); await c.close()
         print('tamaños revisados')
         # 6. Caché y sin conexión
-        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=19}")
+        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=21}")
         await c.set_offline(True); await p.wait_for_timeout(300); assert await p.locator('#red').is_visible(); await p.close(); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await empezar(p); await reto(p, 1); await pasar(p); assert await p.locator('.juego canvas').count(); await c.set_offline(False); await p.wait_for_timeout(300); assert not await p.locator('#red').is_visible(); await c.close(); print('sin conexión ok')
         await b.close()
     print('ERRORES:', errs or 'ninguno'); sys.exit(bool(errs))

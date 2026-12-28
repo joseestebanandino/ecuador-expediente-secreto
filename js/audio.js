@@ -26,6 +26,7 @@ const listo = {};
 function iniciar() {
   if (ctx) return true;
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return false;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* solo Safari: suena aunque el iPhone esté en silencio */ }
   ctx = new A(); maestro = ctx.createGain(); maestro.connect(ctx.destination); musica = ctx.createGain(); musica.gain.value = 0.42; musica.connect(maestro); aplicar();
   ruido = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return true;

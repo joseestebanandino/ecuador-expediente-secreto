@@ -1,7 +1,7 @@
 // Aspecto (a): s sexo, t tono de piel 0-4, p pelo, e estilo, x extras, c color de ropa.
 export const COLABORADORES = {
-  coord: { n: 'Nélida Barrionuevo', rol: 'Coordinadora de misiones', a: { s: 'm', t: 2, p: 'cano', e: 'mono', x: ['aretes'], c: '#2f5d62', c2: '#f2c14e' } },
-  esp: { n: 'Tadeo Quishpe', rol: 'Especialista en identificación', a: { s: 'h', t: 3, p: 'negro', e: 'trenza', x: ['gafas'], c: '#7b3f61', c2: '#e9d8a6' } },
+  coord: { n: 'Nélida Barrionuevo', rol: 'Coordinadora de misiones, ANIE', a: { s: 'm', t: 2, p: 'cano', e: 'mono', x: ['aretes'], c: '#2f5d62', c2: '#f2c14e' } },
+  esp: { n: 'Tadeo Quishpe', rol: 'Especialista en identificación, ANIE', a: { s: 'h', t: 3, p: 'negro', e: 'trenza', x: ['gafas'], c: '#7b3f61', c2: '#e9d8a6' } },
   villana: { n: 'Obsidiana', rol: 'Identidad desconocida', a: { s: 'm', t: 1, p: 'negro', e: 'corte', x: ['lunar', 'labios', 'sombraojos', 'collar'], c: '#1d1230', c2: '#d7263d' } },
 };
 // Dos personajes locales por provincia: [A, B]. Son ficticios. h: saludo.

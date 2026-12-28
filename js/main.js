@@ -13,7 +13,7 @@ import { FICHAS, FUENTES, PREGUNTAS } from '../datos/cultura.js';
 const $ = (s, r = document) => r.querySelector(s);
 function h(tag, props = {}, ...hijos) {
   const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list' && k !== 'role') e[k] = v; else e.setAttribute(k, v === true ? '' : v); }
+  for (const [k, v] of Object.entries(props || {})) { if (v == null || v === false) continue; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'style') e.style.cssText = v; else if (k in e && k !== 'list' && k !== 'role') e[k] = v; else e.setAttribute(k, v === true ? '' : v); }
   e.append(...hijos.flat().filter((x) => x != null && x !== false)); return e;
 }
 const boton = (t, fn, cls = '', extra = {}) => h('button', { type: 'button', class: 'btn ' + cls, onclick: (ev) => { audio.desbloquear(); audio.fx('clic'); fn(ev); }, ...extra }, t);
@@ -98,7 +98,7 @@ function nuevaPartida() {
     h('fieldset', {}, h('legend', {}, 'Agente'), ...[['mujer', 'Mujer'], ['hombre', 'Hombre']].map(([v, t], i) => h('label', { class: 'opcion' }, h('input', { type: 'radio', name: 'genero', value: v, checked: !i }), cara(Arte.aspectoJugador(v)), t))),
     h('label', {}, 'Procedencia (ciudad o país)', h('input', { name: 'origen', maxLength: 30, autocomplete: 'off', placeholder: 'Loja, Guayaquil, Perú…' })),
     h('button', { type: 'submit', class: 'btn pri' }, 'Aceptar la misión'));
-  ventana('Ficha de agente', f);
+  ventana(`Ficha de agente, ${NOMBRES.agencia}`, f);
 }
 
 // ---------- Tablero de casos ----------
@@ -225,7 +225,7 @@ function refrescar() { if (!p) return; const d = M.fecha(p), rest = M.restante(p
 
 // ---------- Terminal ----------
 function terminal(pest = 'expediente') {
-  const v = ventana('Terminal de la agencia', '', { clase: 'ancha terminal', alCerrar: () => { if (p?.estado === 'activo') panel(); } });
+  const v = ventana(`Terminal de ${NOMBRES.agencia}`, '', { clase: 'ancha terminal', alCerrar: () => { if (p?.estado === 'activo') panel(); } });
   const abas = [['expediente', 'Expediente'], ['sospechosos', 'Sospechosos'], ['orden', 'Orden'], ['ayuda', 'Ayuda']];
   const ir = (x) => {
     pest = x; const n = Object.keys(p.rasgos).length;
@@ -315,7 +315,7 @@ function instrucciones() {
     s('Sin guardado', 'El progreso existe solo mientras la página siga abierta.')]);
 }
 function creditos() {
-  ventana('Créditos', [h('p', {}, `${NOMBRES.juego}. Diseño, código, textos, pixel art y música originales. Homenaje a las mecánicas de los juegos de investigación de los años ochenta; no usa material de ninguno.`), h('p', {}, 'Motor: Phaser 3 (MIT). Tipografías: VT323 y Jersey 10 (SIL OFL). Contornos provinciales: Natural Earth (dominio público), simplificados.'), h('p', {}, `${NOMBRES.agencia} y ${NOMBRES.red} son nombres provisionales de organizaciones ficticias, sin relación con ninguna entidad real.`), h('h3', {}, 'Fuentes culturales consultadas'), h('ul', { class: 'simple fuentes' }, Object.values(FUENTES).map(([n, u]) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener' }, n))))]);
+  ventana('Créditos', [h('p', {}, `${NOMBRES.juego}. Diseño, código, textos, pixel art y música originales. Homenaje a las mecánicas de los juegos de investigación de los años ochenta; no usa material de ninguno.`), h('p', {}, 'Motor: Phaser 3 (MIT). Tipografías: VT323 y Jersey 10 (SIL OFL). Contornos provinciales: Natural Earth (dominio público), simplificados.'), h('p', {}, `${NOMBRES.agencia} (${NOMBRES.agenciaLarga}) y ${NOMBRES.red} son organizaciones ficticias, sin relación con ninguna entidad real, pública o privada.`), h('h3', {}, 'Fuentes culturales consultadas'), h('ul', { class: 'simple fuentes' }, Object.values(FUENTES).map(([n, u]) => h('li', {}, h('a', { href: u, target: '_blank', rel: 'noopener' }, n))))]);
 }
 
 // ---------- Teclado, conexión y arranque ----------
@@ -329,7 +329,7 @@ document.addEventListener('keydown', (e) => {
   if (/^[1-9]$/.test(e.key)) { const n = +e.key - 1; if (!pila.length && p) COMANDOS[n]?.[1](); else { const l = zona.querySelectorAll('.destino, .lugar, .preguntas .btn'); if (l[n] && !l[n].disabled) { l[n].focus(); l[n].click(); } } }
   if (e.key === 'Tab' && pila.length) return;
 });
-document.addEventListener('pointerdown', () => audio.desbloquear());
+for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, () => audio.desbloquear(), { passive: true }); // iOS solo activa el audio al soltar el dedo
 document.addEventListener('click', (e) => { if (e.target.closest?.('.dice') && escritura) escritura(); });
 document.addEventListener('visibilitychange', () => audio.pausar(document.hidden));
 const red = () => { const b = $('#red'); b.hidden = navigator.onLine; };
