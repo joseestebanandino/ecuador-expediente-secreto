@@ -1,6 +1,13 @@
 // Pincel de pixel art: primitivas con textura, volumen y luz. Las coordenadas son de 480x270 y se pinta al doble de resolución (960x540).
 export const W = 480, H = 270, E = 2;
-export const lienzo = (w = W, h = H) => { const c = document.createElement('canvas'); c.width = w * E; c.height = h * E; const x = c.getContext('2d', { willReadFrequently: true }); x.setTransform(E, 0, 0, E, 0, 0); usar(x); return c; };
+// Los teléfonos limitan la memoria de los lienzos: si no hay sitio, se libera lo que no se usa y se reintenta.
+export const memoria = { liberar: null };
+export const vaciar = (c) => { if (c) c.width = c.height = 0; };
+export const lienzo = (w = W, h = H) => {
+  const crear = () => { const c = document.createElement('canvas'); c.width = w * E; c.height = h * E; return [c, c.getContext('2d', { willReadFrequently: true })]; };
+  let [c, x] = crear(); if (!x) { vaciar(c); memoria.liberar?.(); [c, x] = crear(); } if (!x) throw new Error('Sin memoria para dibujar');
+  x.setTransform(E, 0, 0, E, 0, 0); usar(x); return c;
+};
 // Lo que la escena anima después: personas que no se pintan en el fondo y faroles que se encienden de noche
 export const reg = { n: 0, vivos: null, gente: [], luces: [], ventanas: [], antes: null, censo: null };
 export const reiniciar = (vivos, antes) => Object.assign(reg, { n: 0, vivos, antes, gente: [], luces: [], ventanas: [] });

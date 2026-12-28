@@ -225,3 +225,8 @@ select, .formulario input:not([type=radio]) { -webkit-appearance: none; appearan
 .ventana.cine { width: min(1000px, 100%); }
 .cine .marco { width: min(100%, calc((100vh - 11rem) * 16 / 9)); width: min(100%, calc((100dvh - 11rem) * 16 / 9)); margin: 0 auto; }
 .cine .fila { justify-content: space-between; align-items: center; flex-wrap: nowrap; } .cine .fila p { margin: 0; }
+
+/* Mientras se pinta una imagen, el marco lo dice en vez de quedarse negro */
+.marco { position: relative; } .marco::before { content: 'Dibujando…'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--papel); font-size: 1.1rem; } .marco canvas { position: relative; }
+.marco:not(:has(canvas))::before { content: ''; }
+.quietas { display: grid; gap: .6rem; } .quietas p { margin: 0; } details summary { cursor: pointer; padding: .3rem 0; }

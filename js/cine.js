@@ -1,5 +1,5 @@
 // Piezas para las secuencias animadas: fotogramas de personajes, vehículos y paisajes de carretera. Usa el pincel de js/pincel.js.
-import { W, H, E, lienzo, r, vel, el, li, osc, cla, azar, cielo, sol, nube, sierra, volcan, loma, suelo, agua, arbol, selva, palmera, banano, casa, gente, POSES, HOJA, sombraEn, pix, tono, ruido } from './pincel.js';
+import { W, H, E, lienzo, r, vel, el, li, osc, cla, azar, cielo, sol, nube, sierra, volcan, loma, suelo, agua, arbol, selva, palmera, banano, casa, gente, POSES, HOJA, sombraEn, pix, tono, ruido, vaciar } from './pincel.js';
 
 // ---- Personajes. Cada fotograma mide 64x64 unidades (por escala) con los pies en (32, 56).
 export const MARCO = 64, PIE = 56;
@@ -128,7 +128,7 @@ export function periodico({ retrato, titular, bajada, fecha }) {
 }
 
 // ---- Paisajes de carretera por región: [cielo, lejos, cerca]. Las dos últimas capas son espejadas para repetirse sin costura.
-const espejo = (f) => { const a = lienzo(); f(); const b = lienzo(W * 2, H), x = b.getContext('2d'); x.drawImage(a, 0, 0, W, H); x.save(); x.translate(W * 2, 0); x.scale(-1, 1); x.drawImage(a, 0, 0, W, H); x.restore(); return b; };
+const espejo = (f) => { const a = lienzo(); f(); const b = lienzo(W * 2, H), x = b.getContext('2d'); x.drawImage(a, 0, 0, W, H); x.save(); x.translate(W * 2, 0); x.scale(-1, 1); x.drawImage(a, 0, 0, W, H); x.restore(); vaciar(a); return b; };
 const TX = { lejos: ['#5d7796', '#7690ac', '#93aac0', '#b3c4d2'], verde: ['#2b5440', '#3d6f4c', '#58905a', '#7fae69', '#a9c97f'], roca: ['#40394f', '#5b5168', '#7b6e80', '#a0929a', '#c4b7b2'] };
 const PASTO = ['#3c6b34', '#558a3e', '#74a74b', '#98c163', '#bfd884'];
 const VIAS = {

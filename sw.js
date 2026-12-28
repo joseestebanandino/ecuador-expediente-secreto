@@ -1,6 +1,6 @@
 // Caché de la aplicación (NUNCA de la partida). Al publicar, cambie VERSION: se descarga todo el juego
 // en una caché nueva y la versión antigua sigue activa hasta que se cierren sus pestañas.
-const VERSION = 'v0.5.0';
+const VERSION = 'v0.5.1';
 const CACHE = 'expediente-' + VERSION;
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icono.svg', 'icono-180.png', 'icono-512.png', 'css/estilo.css', 'vendor/phaser.min.js', 'fuentes/vt323.woff2', 'fuentes/jersey10.woff2',
   'js/main.js', 'js/motor.js', 'js/arte.js', 'js/pincel.js', 'js/paisajes.js', 'js/escenas.js', 'js/cine.js', 'js/vida.js', 'js/audio.js',

@@ -20,7 +20,7 @@ const boton = (t, fn, cls = '', extra = {}) => h('button', { type: 'button', cla
 const urls = {};
 const cara = (a, expr = 'neutral', clase = 'cara') => { const k = JSON.stringify(a) + expr; urls[k] ??= Arte.retrato(a, expr).toDataURL(); return h('img', { src: urls[k], alt: '', class: clase, width: 48, height: 48 }); };
 const caraOculta = () => { urls.sil ??= Arte.silueta().toDataURL(); return h('img', { src: urls.sil, alt: '', class: 'cara', width: 48, height: 48 }); };
-const miniatura = (loc) => { if (!urls['m' + loc]) { const c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(Arte.lamina(loc), 0, 0, 640, 360); urls['m' + loc] = c.toDataURL(); } return urls['m' + loc]; };
+const miniatura = (loc) => { if (!urls['m' + loc]) { const c = document.createElement('canvas'); c.width = 640; c.height = 360; c.getContext('2d').drawImage(Arte.lamina(loc), 0, 0, 640, 360); urls['m' + loc] = c.toDataURL('image/jpeg', 0.86); c.width = c.height = 0; } return urls['m' + loc]; };
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const dia = (d) => `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
 const reloj = (d) => String(d.getUTCHours()).padStart(2, '0') + ':00';
@@ -87,7 +87,8 @@ function portada() {
   app.replaceChildren(h('main', { class: 'portada' }, lz,
     h('div', { class: 'titulo' }, h('h1', {}, h('span', {}, 'Ecuador'), 'Expediente Secreto'), h('p', {}, 'Siete casos, 24 provincias y una villana que siempre va un paso adelante.')),
     h('nav', { class: 'menu', 'aria-label': 'Menú principal' }, sesion && boton('Volver a los casos', tablero, 'pri'), boton(sesion ? 'Nueva partida' : 'Comenzar', nuevaPartida, sesion ? '' : 'pri'), boton('Archivo cultural', () => archivo()), boton('Opciones', opciones), boton('Instrucciones', instrucciones), boton('Créditos', creditos)),
-    h('p', { class: 'nota' }, 'Modo clásico. Edad recomendada: desde 14 años. Todos los crímenes y personajes son ficticios.')));
+    ajustes.animaciones && matchMedia('(prefers-reduced-motion: reduce)').matches && h('div', { class: 'alerta quietas' }, h('p', {}, 'Su dispositivo pide reducir el movimiento, así que las animaciones están apagadas.'), boton('Encender animaciones', () => { ajustes.animaciones = false; aplicar(); portada(); aviso('Animaciones encendidas', 'bien'); }, 'pri')),
+    h('p', { class: 'nota' }, `Versión ${NOMBRES.version}. `, 'Modo clásico. Edad recomendada: desde 14 años. Todos los crímenes y personajes son ficticios.')));
   Esc.colocar(lz); Esc.mostrar('portada', {}, 'Quito de noche bajo dos volcanes. Una mujer con sombrero sostiene un cristal que brilla.'); audio.musica('menu');
 }
 function nuevaPartida() {
@@ -192,7 +193,9 @@ function cine(titulo, escena, datos, texto, fin, visible = texto) {
   $('#aviso').className = '';
   const lz = h('div', { class: 'marco' });
   ventana(titulo, [lz, h('div', { class: 'fila' }, h('p', { class: 'vacio', 'aria-label': texto }, visible), boton('Saltar', () => Esc.saltar(), 'sec'))], { cerrar: false, clase: 'cine' });
-  Esc.colocar(lz); Esc.mostrar(escena, { ...datos, alTerminar: () => { cerrarTodo(); fin(); } }, texto);
+  let ya = false; const acabar = () => { if (ya) return; ya = true; clearTimeout(tope); cerrarTodo(); fin(); }, tope = setTimeout(acabar, 20000);
+  $('.fila .btn', lz.parentElement).addEventListener('click', () => setTimeout(acabar, 400));
+  Esc.colocar(lz); Esc.mostrar(escena, { ...datos, alTerminar: acabar }, texto);
 }
 const RASTRO = { sombra: 'Alguien corre por los tejados y desaparece.', moto: 'Una persona encapuchada escapa en moto.', tarjeta: 'Alguien deja caer una tarjeta de vidrio negro al huir.', huellas: 'Hay huellas recientes que llevan hasta la esquina.', vecino: 'Una persona del lugar señala por dónde huyó alguien con capucha.', bus: 'Alguien con capucha baja de un bus y sale corriendo.' };
 function verRastro(t) { audio.jingle('descubrimiento'); cine('Pasó por aquí', 'rastro', { loc: p.loc, hora: M.fecha(p).getUTCHours(), tipo: t }, RASTRO[t], () => { panel(); aviso('Va por buen camino: la persona buscada estuvo aquí.', 'bien'); mensajeVillana(); }); }
@@ -335,6 +338,7 @@ function opciones() {
   const E = document.documentElement, puede = E.requestFullscreen || E.webkitRequestFullscreen;
   ventana('Opciones', [chk('mudo', 'Silenciar todo el sonido'), ran('musica', 'Volumen de la música', 0, 1, 0.1), ran('efectos', 'Volumen de los efectos', 0, 1, 0.1), sel('velocidad', 'Velocidad del texto', [[1, 'Lenta'], [2, 'Normal'], [3, 'Rápida'], [0, 'Instantánea']]), sel('texto', 'Tamaño del texto', [[1, 'Normal'], [1.15, 'Grande'], [1.35, 'Muy grande']]), chk('contraste', 'Alto contraste'), chk('destellos', 'Reducir destellos'), chk('animaciones', 'Reducir animaciones'),
     puede ? h('div', { class: 'ajuste' }, h('span', {}, 'Pantalla completa'), boton('Cambiar', () => { const x = document.fullscreenElement || document.webkitFullscreenElement; try { const r = x ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : puede.call(E); r?.catch?.(() => aviso('Este navegador no permite la pantalla completa aquí.')); } catch { aviso('Este navegador no permite la pantalla completa aquí.'); } }, 'sec')) : h('p', { class: 'vacio' }, 'Este dispositivo no permite la pantalla completa desde la página.'),
+    h('details', { class: 'ajuste' }, h('summary', {}, 'Diagnóstico de imágenes'), h('p', {}, `Versión ${NOMBRES.version}. Cuadros dibujados: ${Esc.salud.cuadros}. Reinicios: ${Esc.salud.reinicios}. Animaciones ${ajustes.animaciones ? 'apagadas' : 'encendidas'}${matchMedia('(prefers-reduced-motion: reduce)').matches ? ' (el dispositivo pide reducir movimiento)' : ''}. Fallos: ${Esc.salud.errores.join('; ') || 'ninguno'}.`)),
     h('p', { class: 'vacio' }, 'Teclado: 1 a 4 para las acciones, flechas para moverse, Intro para elegir, Esc para cerrar y H para la ayuda. Los ajustes duran hasta cerrar la página.')]);
 }
 function instrucciones() {

@@ -23,6 +23,7 @@
 <div id="aviso" role="status" aria-live="polite"></div>
 <div id="red" hidden>Sin conexión</div>
 <noscript>Este juego necesita JavaScript.</noscript>
+<script>if (location.protocol === 'file:') document.getElementById('carga').textContent = 'Para jugar sin internet abra el archivo JUGAR.html. Este otro necesita un servidor web.';</script>
 <script src="vendor/phaser.min.js"></script>
 <script type="module" src="js/main.js"></script>
 </body>

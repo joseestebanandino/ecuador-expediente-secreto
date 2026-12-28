@@ -3,9 +3,14 @@
 import * as Arte from './arte.js';
 import * as Cine from './cine.js';
 import { animar } from './vida.js';
+import { memoria, vaciar } from './pincel.js';
 import { LOCALIDADES, PROVINCIAS } from '../datos/geografia.js';
 
 /* global Phaser */
+// Salud del dibujo: si algo falla, el juego sigue y las imágenes vuelven.
+export const salud = { errores: [], latido: 0, reinicios: 0, cuadros: 0 };
+const anotar = (donde, e) => { salud.errores.push(`${donde}: ${e?.message || e}`.slice(0, 160)); if (salud.errores.length > 8) salud.errores.shift(); console.warn('Dibujo', donde, e); };
+const quitar = (t, k) => { const c = t.get(k)?.getSourceImage?.(); t.remove(k); vaciar(c); };
 let juego, reducir = () => false, destellos = () => true, activa = null;
 const corto = (l) => LOCALIDADES[l].n.split(' (')[0];
 const tex = (s, k, c) => { if (!s.textures.exists(k)) s.textures.addCanvas(k, c()); return k; };
@@ -21,7 +26,7 @@ class Base extends Phaser.Scene {
   // Guardar solo las últimas localidades pintadas para no llenar la memoria del teléfono
   lugar(loc) {
     const l = (this.registry.get('lugares') || []).filter((x) => x !== loc); l.push(loc);
-    while (l.length > 5) { const v = l.shift(); for (const k of this.textures.getTextureKeys()) if (k === 'l-' + v || k.startsWith(`a-p-${v}-`)) this.textures.remove(k); }
+    while (l.length > 3) { const v = l.shift(); for (const k of this.textures.getTextureKeys()) if (k === 'l-' + v || k.startsWith(`a-p-${v}-`)) quitar(this.textures, k); }
     this.registry.set('lugares', l); return this.fondo('l-' + loc, () => Arte.escena(loc)).setDepth(-1);
   }
   suelo(loc) { if (['babahoyo', 'cuenca', 'nuevaloja', 'coca', 'tena', 'zamora', 'puyo'].includes(loc)) this.img(0, 234, tex(this, 'muelle', Cine.muelle)).setOrigin(0); }
@@ -94,7 +99,9 @@ class Viaje extends Base {
   constructor() { super('viaje'); }
   create({ origen, dest, tipo, hora = 12, horas = 4, genero = 'mujer', alTerminar }) {
     this.iniciar(alTerminar); const quieto = reducir(), dur = 6800, llega = dur - 2300, tierra = !['vuelo', 'lancha'].includes(tipo);
+    for (const k of this.textures.getTextureKeys()) if (/^(bus-(?!coca|rastro)|term-|cartel-|a-reo-|diario-)/.test(k)) quitar(this.textures, k);
     const rg = (l) => PROVINCIAS[LOCALIDADES[l].p].r, isla = rg(dest) === 'galapagos' || rg(origen) === 'galapagos', ra = tierra ? rg(origen) : tipo === 'lancha' ? 'mar' : rg(origen) === 'galapagos' ? 'isla' : 'aire', rb = tierra ? rg(dest) : tipo === 'lancha' ? 'mar' : rg(dest) === 'galapagos' ? 'isla' : 'aire';
+    for (const k of this.textures.getTextureKeys()) { const m = /^v-(sierra|costa|amazonia|mar|aire|isla)-\d$/.exec(k); if (m && m[1] !== ra && m[1] !== rb) quitar(this.textures, k); }
     const capas = [], poner = (reg, alfa) => [0, 1, 2].map((i) => { const k = this.tex(`v-${reg}-${i}`, () => Cine.via(reg, i)), ims = (i ? [0, 960] : [0]).map((x) => this.img(x, 0, k).setOrigin(0).setAlpha(alfa).setDepth(i)); if (i) capas.push([ims, i === 1 ? 26 : 105]); return ims; }).flat();
     const A = poner(ra, 1), B = rb === ra ? null : poner(rb, 0), final = [];
     if (B) this.tweens.add({ targets: B, alpha: 1, delay: quieto ? 0 : 2300, duration: quieto ? 1 : 900, onComplete: () => A.forEach((x) => x.setVisible(false)) });
@@ -266,10 +273,30 @@ class Captura extends Base {
   }
 }
 const ESCENAS = [Portada, Lugar, Mapa, Viaje, Rastro, Escondite, Arresto, Captura], IDS = ['portada', 'lugar', 'mapa', 'viaje', 'rastro', 'escondite', 'arresto', 'captura'];
+// Cada escena se crea con red de seguridad: si falla, se muestra lo que haya y la partida continúa.
+for (const S of ESCENAS) { const crear = S.prototype.create; S.prototype.create = function (d) { try { crear.call(this, d); } catch (e) { anotar(this.sys.settings.key, e); if (d?.loc || d?.dest) respaldo(d.loc || d.dest, this); if (d?.alTerminar) this.time.delayedCall(1600, () => this.fin?.()); } }; }
+function respaldo(loc, sc) { try { liberar(sc); const c = Arte.lamina(loc), k = 'respaldo'; if (sc.textures.exists(k)) quitar(sc.textures, k); sc.textures.addCanvas(k, c); sc.cameras.main.setZoom(2).setScroll(-240, -135); sc.add.image(0, 0, k).setOrigin(0).setScale(0.5).setDepth(100); } catch (e) { anotar('respaldo', e); } }
+const recorrer = (f) => { const ver = (l) => l.forEach((o) => { f(o); if (o.list) ver(o.list); }); for (const sc of juego.scene.scenes) if (sc.children?.list) ver(sc.children.list); };
+// Tras un error se oculta solo la pieza rota, no la escena entera
+function reparar(e) { anotar('cuadro', e); try { recorrer((o) => { if (o.type === 'Image' && !(o.frame?.source?.image?.width > 0)) o.setVisible(false); }); } catch (x) { anotar('reparar', x); } }
+// Suelta todas las imágenes que la escena actual no está usando
+function liberar() {
+  if (!juego) return; const usadas = new Set(); recorrer((o) => o.texture && usadas.add(o.texture.key));
+  for (const k of juego.textures.getTextureKeys()) if (!usadas.has(k) && !k.startsWith('__')) quitar(juego.textures, k); const l = juego.registry.get('lugares'); if (l) juego.registry.set('lugares', l.filter((x) => usadas.has('l-' + x)));
+}
+// Vigilante: Phaser deja de pedir cuadros si uno falla, o si la app vuelve de segundo plano sin avisar. Aquí se reanuda.
+function vigilar() {
+  if (document.hidden || !juego?.isBooted) return; const quieto = performance.now() - salud.latido; if (quieto < 900) return;
+  const L = juego.loop; salud.reinicios++; L.raf.stop(); L.lastTime = performance.now(); L.running = true; const lento = salud.reinicios > 2 && salud.cuadros === salud.previos; salud.previos = salud.cuadros; // sin cuadros del navegador: reloj propio
+  L.raf.start((t) => { try { L.step(t); } catch (e) { reparar(e); } }, lento, 33);
+}
 export function crearJuego(padre, fnReducir, fnDestellos) {
-  reducir = fnReducir; destellos = fnDestellos;
+  reducir = fnReducir; destellos = fnDestellos; memoria.liberar = liberar; salud.latido = performance.now();
   juego = new Phaser.Game({ type: Phaser.CANVAS, width: 960, height: 540, parent: padre, pixelArt: true, backgroundColor: '#120c1f', banner: false, audio: { noAudio: true }, input: { keyboard: false, mouse: false, touch: false }, scale: { mode: Phaser.Scale.NONE }, fps: { target: 30, forceSetTimeOut: false }, scene: ESCENAS });
   juego.canvas.setAttribute('role', 'img');
+  juego.events.on('step', () => { salud.latido = performance.now(); salud.cuadros++; });
+  juego.events.once('ready', () => { const L = juego.loop; L.raf.stop(); L.raf.start((t) => { try { L.step(t); } catch (e) { reparar(e); } }, false, 33); }); // un cuadro con error ya no detiene los siguientes
+  setInterval(vigilar, 500); for (const ev of ['pageshow', 'focus']) addEventListener(ev, vigilar); document.addEventListener('visibilitychange', () => setTimeout(vigilar, 60));
   return juego;
 }
 export function mostrar(id, datos = {}, etiqueta = '') {

@@ -13,7 +13,7 @@ const elipse = (g, cx, cy, rx, ry, c) => { g.fillStyle = c; for (let y = -ry; y 
 function sombra(c, k = 0.75) { const n = parseInt(c.slice(1), 16); return `rgb(${((n >> 16) * k) | 0},${(((n >> 8) & 255) * k) | 0},${((n & 255) * k) | 0})`; }
 const cache = {};
 export const lamina = (loc) => pintarFija(loc);
-export const escena = (loc) => { if (cache[loc]) return cache[loc]; const k = Object.keys(cache).filter((x) => !['portada', 'noche'].includes(x)); if (k.length > 2) delete cache[k[0]]; return (cache[loc] = pintar(loc)); }; // solo las últimas, para no llenar la memoria
+export const escena = (loc) => pintar(loc); // quien la pide la guarda y la libera (escenas.js)
 
 export const portada = () => escena('portada'), escenaCaptura = () => escena('noche');
 

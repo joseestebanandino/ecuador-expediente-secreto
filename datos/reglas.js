@@ -1,6 +1,6 @@
 // Reglas centrales: TODOS los costes de tiempo y puntos viven aquí. Los casos no definen horas.
 export const NOMBRES = {
-  juego: 'Ecuador: Expediente Secreto',
+  juego: 'Ecuador: Expediente Secreto', version: '0.5.1',
   // Organizaciones ficticias (ver NOMBRES.md)
   agencia: 'ANIE', agenciaLarga: 'Agencia Nacional de Investigación Especial',
   red: 'La Vitrina Negra',
