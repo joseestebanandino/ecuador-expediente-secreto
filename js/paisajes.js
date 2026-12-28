@@ -1,5 +1,5 @@
-// Una ilustración propia por localidad, pintada con js/pincel.js a 480x270.
-import { W, H, usar, r, vel, el, li, mez, osc, cla, azar, ruido, pix, tono, cielo, sol, nube, sierra, volcan, loma, suelo, adoquin, agua, copa, arbol, selva, palmera, hojas, banano, mata, flores, teja, ventana, casa, torre, iglesia, farol, toldo, sombraEn, gente, perro, llama, barca, bus, piedra, muro, acabado, HOJA } from './pincel.js';
+// Una ilustración propia por localidad, pintada con js/pincel.js (coordenadas de 480x270, salida de 960x540).
+import { W, H, lienzo, r, vel, el, li, mez, osc, cla, azar, ruido, pix, tono, cielo, sol, nube, sierra, volcan, loma, suelo, adoquin, agua, copa, arbol, selva, palmera, hojas, banano, mata, flores, teja, ventana, casa, torre, iglesia, farol, toldo, sombraEn, gente, perro, llama, barca, bus, piedra, muro, acabado, HOJA } from './pincel.js';
 
 const C = { dia: ['#2f7fcb', '#56a3e0', '#8cc6ee', '#c4e4f5', '#eef6ee'], frio: ['#56789c', '#7c9bb8', '#a9c0d2', '#d2dde4', '#ecefe9'], alba: ['#2b3d80', '#6a5299', '#b8668f', '#ee9a78', '#ffd59a', '#fff0c4'], tarde: ['#35307a', '#7a4391', '#c95880', '#f58a62', '#ffc27a', '#ffe9b0'], selva: ['#4d93a8', '#7db8bb', '#b2d8c8', '#dcecd2', '#f4f4dc'], mar: ['#1f7ec0', '#4aa7dc', '#8bd0ec', '#cfeef2', '#fbf4dc'] };
 const M = { lejos: ['#5d7796', '#7690ac', '#93aac0', '#b3c4d2'], verde: ['#2b5440', '#3d6f4c', '#58905a', '#7fae69', '#a9c97f'], paramo: ['#5a5836', '#7d7844', '#a39a58', '#c4b873', '#ddd092'], roca: ['#40394f', '#5b5168', '#7b6e80', '#a0929a', '#c4b7b2'], viola: ['#3a2f5c', '#544377', '#765b8c', '#9c7a9e', '#c39cae'], oscura: ['#233a34', '#33554a', '#477060', '#64907a'] };
@@ -14,7 +14,7 @@ const FI = ['#e63950', '#ffd166', '#2ec4a6', '#3a86c8', '#f28a3c', '#fff6e0'];
 const caja = (x, y, w, h, c = '#a9743f') => { r(x, y - h, w, h, c); r(x, y - h, w, 1, cla(c)); for (let i = 3; i < h; i += 4) r(x, y - h + i, w, 1, osc(c, 0.4)); r(x + w - 2, y - h, 2, h, osc(c)); };
 const mesa = (x, y, w, c = '#8a5a36') => { sombraEn(x + w / 2, y + 1, w / 2 + 3, 3); r(x, y - 15, w, 4, c); r(x, y - 15, w, 1, cla(c)); r(x + 2, y - 11, 3, 11, osc(c)); r(x + w - 5, y - 11, 3, 11, osc(c)); };
 const canasta = (x, y, c, n = 9) => { el(x, y - 4, 10, 5, '#8a5f36'); for (let i = -9; i < 10; i += 3) r(x + i, y - 6, 1, 6, '#c09458'); el(x, y - 7, 10, 3, '#c09458'); const q = azar(x | 1); for (let i = 0; i < n; i++) { const X = x - 7 + q() * 14, Y = y - 8 - q() * 4; el(X, Y, 2.4, 2.4, c); r(X - 1, Y - 1, 1, 1, cla(c, 0.6)); } };
-const vapor = (x, y, h, s = 1, c = '#ffffff') => pix(x - h * 0.5, y - h, x + h * 0.5, y, (X, Y) => { const k = (y - Y) / h, w = 5 + k * h * 0.28, cx = x + (ruido(Y / 14, s, 2) - 0.5) * 18 * k; return Math.abs(X - cx) < w && ruido((X - cx) / 7, Y / 9, s) * (1.15 - k) > 0.42 + ((X + Y) & 1) * 0.12 ? c : null; });
+const vapor = (x, y, h, s = 1, c = '#ffffff') => pix(x - h * 0.5, y - h, x + h * 0.5, y, (X, Y) => { const k = (y - Y) / h, w = 5 + k * h * 0.28, cx = x + (ruido(Y / 14, s, 2) - 0.5) * 18 * k; return Math.abs(X - cx) < w && ruido((X - cx) / 7, Y / 9, s) * (1.15 - k) > 0.42 + ((X * 2 + Y * 2) & 1) * 0.1 ? c : null; });
 const montes = (s = 3, p = M.lejos) => { sierra(150, 46, p, { s, f: 60 }); };
 
 export const PAISAJES = {
@@ -343,4 +343,4 @@ const ESPECIALES = {
     cielo(['#0a0a26', '#15164a', '#2c2668', '#5a3a7c', '#8a5a88'], 190); const q = azar(31); for (let i = 0; i < 140; i++) r(q() * W, q() * 120, 1, 1, q() > 0.6 ? '#fff' : '#9a8cc8'); sierra(180, 50, ['#17153a', '#211d4a', '#2f285c'], { s: 13, f: 80 }); filaCasas(200, -8, 490, { s: 11, pal: ['#4a4276', '#3c376a', '#574a7e', '#433a66'], techo: '#5a3050', luz: 0.55, balcon: true }); adoquin(200, ['#120f26', '#241f40', '#302a50', '#3e3664', '#4e4478'], { a: 32 }); pix(100, 200, 380, H, (x, y) => ((1 - Math.hypot((x - 240) / 150, (y - 246) / 40)) * 0.8 > ((x * 7 + y * 13) % 16) / 16 ? '#8f7a92' : null)); farol(60, 238, 66); farol(420, 238, 66); acabado({ x: 240, y: 60, k: 0.08, v: 0.5 });
   },
 };
-export function pintar(loc) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); usar(g); (PAISAJES[loc] || ESPECIALES[loc])(); return c; }
+export function pintar(loc) { const c = lienzo(); (PAISAJES[loc] || ESPECIALES[loc])(); return c; }

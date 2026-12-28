@@ -1,15 +1,17 @@
 # Estado del proyecto
 
 **Objetivo:** videojuego educativo de investigación en siete casos por el Ecuador.
-**Versión:** v0.3.0. Campaña completa y jugable. **No publicada en GitHub Pages.**
-**Último commit funcional y tag estable:** `v0.3.0` (rama `master`).
+**Versión:** v0.4.0. Campaña completa y jugable. **No publicada en GitHub Pages.**
+**Último commit funcional y tag estable:** `v0.4.0` (rama `master`).
 
 ## Terminado
-Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes, base de datos con 18 fichas, 24 provincias, 30 localidades, 60 fichas ampliadas, mapa, terminal, puntuación, tutorial, preguntas, siete melodías suaves, accesibilidad y diseño adaptable.
+Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes, base de datos con 18 fichas, 24 provincias, 30 localidades, 90 fichas ampliadas, mapa, terminal, puntuación, tutorial, preguntas, siete melodías suaves, accesibilidad y diseño adaptable.
 
 ## Probado (Chromium)
-- 16 pruebas del motor, incluidas 700 partidas aleatorias.
-- Campaña completa con clics reales, orden denegada sin evidencias, ayuda, plazo agotado y reintento.
+- 18 pruebas del motor, incluidas 700 partidas aleatorias.
+- Campaña completa con clics reales, preguntando a los tres testigos; fuga sin orden y captura posterior en otra ciudad (caso 2).
+- Viaje, persecución y arresto con la animación completa, sin saltarlos.
+- Orden denegada sin evidencias, ayuda, plazo agotado y reintento.
 - Teclado, audio activo, seis tamaños de pantalla y texto grande.
 - Sin conexión, reconexión, apertura posterior sin conexión y cambio de versión de la caché.
 - Nada guardado en localStorage, sessionStorage, cookies ni IndexedDB.
@@ -28,7 +30,13 @@ Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes,
 2. Contrastar las fichas marcadas en `FUENTES.md` y sustituir fuentes no institucionales.
 
 ## Decisiones técnicas
-- Cada localidad tiene dos testigos propios, coherentes con el lugar que atienden, y una ilustración propia de 480x270 (`js/paisajes.js`, pintada con `js/pincel.js`).
+- Cada localidad tiene tres testigos propios, coherentes con el lugar que atienden, y una ilustración propia de 960x540 (`js/paisajes.js`, pintada con `js/pincel.js`).
+- Las rutas saltan siempre de una región a otra. El transporte sale de la distancia en el mapa, y cada parada ofrece seis destinos.
+- Quién sabe el rumbo y quién vio a la persona se sortea en cada partida (semilla en `iniciarCaso`). Al menos un testigo sabe cada cosa.
+- Ningún texto previo a la captura revela a la persona buscada; una prueba lo comprueba. En la persecución va encapuchada.
+- Sin orden, la persona huye a otra región: se pierden horas y puntos, y los testigos del lugar vieron hacia dónde fue.
+- Pistas de rumbo por destino en `datos/pistas.js`: cuatro por localidad.
+- Solo se conservan en memoria las últimas localidades pintadas.
 - Yachay y Urcuquí son localidades distintas; ambas en Imbabura, cantón Urcuquí.
 - Orden de aprehensión: el jugador escribe las características en la base de datos; una sola coincidencia permite pedirla.
 - La música se mide: volumen inicial unos 12 dB por debajo de la v0.2.0.

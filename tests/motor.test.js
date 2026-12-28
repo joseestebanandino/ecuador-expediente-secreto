@@ -3,22 +3,25 @@ import assert from 'node:assert/strict';
 import * as M from '../js/motor.js';
 import { REGLAS as R } from '../datos/reglas.js';
 import { CASOS } from '../datos/casos.js';
-import { LOCALIDADES, PROVINCIAS, REGIONES, CONEXIONES } from '../datos/geografia.js';
+import { PISTAS } from '../datos/pistas.js';
+import { LOCALIDADES, PROVINCIAS, REGIONES } from '../datos/geografia.js';
 import { SOSPECHOSOS, RASGOS, LOCALES } from '../datos/personajes.js';
 import { FICHAS, FUENTES, PREGUNTAS } from '../datos/cultura.js';
 import { PROVS, PUNTOS, RLE, ANCHO, ALTO } from '../datos/mapa.js';
 
-const resolver = (id, estilo = 'completo') => {
-  const p = M.iniciarCaso(id), ruta = p.caso.ruta;
-  for (let k = 0; k < ruta.length - 1; k++) {
-    const a = M.sabeDestino(p, 0) ? 0 : 1;
-    if (estilo === 'completo') M.visitar(p, 2);
-    M.visitar(p, a); M.preguntar(p, a, 'destino');
-    if (p.caso.rasgos[k]) { M.visitar(p, 1 - a); M.preguntar(p, 1 - a, 'persona'); }
-    if (k === ruta.length - 2) assert.ok(M.identificar(p, p.caso.culpable).ok);
-    M.viajar(p, ruta[k + 1]);
+const resolver = (id, estilo = 'rapido', semilla = id * 31) => {
+  const p = M.iniciarCaso(id, semilla), n = p.ruta.length;
+  for (let k = 0; k < n - 1; k++) {
+    for (let i = 0; i < 3; i++) {
+      const r = p.saben[k].rumbo.includes(i), q = p.saben[k].persona.includes(i);
+      if (estilo === 'todo') { M.visitar(p, i); M.preguntar(p, i, 'destino'); M.preguntar(p, i, 'persona'); }
+      else if (r || q) { M.visitar(p, i); if (r) assert.ok(M.preguntar(p, i, 'destino').util); if (q) assert.ok(M.preguntar(p, i, 'persona').util); }
+      if (p.estado !== 'activo') return p;
+    }
+    if (k === n - 2) { assert.equal(M.buscar(p, p.rasgos).resultados.length, 1); assert.ok(M.identificar(p, p.caso.culpable).ok); }
+    M.viajar(p, p.ruta[k + 1]);
   }
-  M.cercar(p);
+  assert.ok(M.cercar(p).arresto);
   return p;
 };
 
@@ -30,7 +33,7 @@ test('24 provincias, 4 regiones, datos completos', () => {
     assert.ok(Object.values(LOCALIDADES).some((l) => l.p === id), id);
   }
   for (const [id, l] of Object.entries(LOCALIDADES)) {
-    assert.equal(l.l.length, 3); assert.equal(LOCALES[id].length, 2, id); assert.equal(FICHAS[id].length, 2); assert.ok(PUNTOS[id], id);
+    assert.equal(l.l.length, 3); assert.equal(LOCALES[id].length, 3, id); assert.equal(FICHAS[id].length, 3); assert.equal(PISTAS[id].length, 4); assert.ok(PUNTOS[id], id);
     for (const f of FICHAS[id]) assert.ok(f[3] === null || FUENTES[f[3]], id + f[3]);
   }
   const nombres = Object.values(LOCALES).flat().map((x) => x.n); assert.equal(new Set(nombres).size, nombres.length, 'cada testigo pertenece a una sola localidad');
@@ -47,46 +50,45 @@ test('mapa: cada localidad cae dentro de su provincia', () => {
     assert.ok(ok, id);
   }
 });
-test('red de viajes: válida, sin duplicados y conexa', () => {
-  const v = new Set();
-  for (const [a, b, t] of CONEXIONES) { assert.ok(LOCALIDADES[a] && LOCALIDADES[b] && R.viaje[t]); const k = [a, b].sort().join(); assert.ok(!v.has(k), k); v.add(k); }
-  const vis = new Set(['quito']), q = ['quito'];
-  while (q.length) for (const d of M.destinos(q.pop())) if (!vis.has(d.id)) { vis.add(d.id); q.push(d.id); }
-  assert.equal(vis.size, Object.keys(LOCALIDADES).length);
-});
-test('casos: rutas conectadas, 7-8 paradas, 24 provincias y todos los delincuentes', () => {
+test('casos: 7-8 paradas, siempre cambian de región, cubren las 24 provincias, las 30 localidades y a todos los delincuentes', () => {
   assert.equal(CASOS.length, 7);
-  const provs = new Set(), culp = new Set();
+  const locs = new Set(), culp = new Set();
   for (const c of CASOS) {
     assert.ok(c.ruta.length >= 7 && c.ruta.length <= 8); assert.equal(new Set(c.ruta).size, c.ruta.length);
-    assert.equal(c.tramos.length, c.ruta.length - 1); assert.equal(c.rasgos.length, c.ruta.length);
-    c.ruta.forEach((l, i) => { provs.add(LOCALIDADES[l].p); if (i) assert.ok(M.destinos(c.ruta[i - 1]).some((d) => d.id === l), `${c.id}: ${c.ruta[i - 1]}→${l}`); });
-    culp.add(c.culpable); assert.equal(PREGUNTAS[c.id].length, 3);
-    for (const q of PREGUNTAS[c.id]) assert.ok(q[2] < q[1].length);
+    c.ruta.forEach((l, i) => { locs.add(l); if (i) assert.notEqual(M.region(c.ruta[i - 1]), M.region(l), `${c.id}: ${c.ruta[i - 1]}→${l}`); });
+    culp.add(c.culpable); assert.equal(PREGUNTAS[c.id].length, 3); for (const q of PREGUNTAS[c.id]) assert.ok(q[2] < q[1].length);
   }
-  assert.equal(provs.size, 24); assert.equal(culp.size, 7);
+  assert.equal(locs.size, 30); assert.equal(culp.size, 7);
 });
-test('pistas: no nombran literalmente el destino ni se repiten', () => {
-  const vistos = new Set();
-  for (const c of CASOS) c.tramos.forEach((x, i) => {
-    const n = LOCALIDADES[c.ruta[i + 1]].n.split(' (')[0];
-    for (const s of [x.t, x.o]) { assert.ok(!s.includes(n), `${c.id} ${n}: ${s}`); assert.ok(!vistos.has(s)); vistos.add(s); }
-  });
-});
-test('evidencias: identifican a una sola persona y bastan antes del final', () => {
-  for (const c of CASOS) {
-    const cats = new Set(c.rasgos.slice(0, -1).filter(Boolean)), r = SOSPECHOSOS[c.culpable].r;
-    assert.ok(cats.size >= R.rasgosMinimos);
-    const n = Object.entries(SOSPECHOSOS).filter(([, s]) => (!s.secreto || c.id === 7) && [...cats].every((k) => s.r[k] === r[k]));
-    assert.equal(n.length, 1, `caso ${c.id}`);
+test('destinos ofrecidos: estables, incluyen el correcto o el regreso, y mezclan regiones', () => {
+  for (let s = 1; s < 60; s++) {
+    const p = M.iniciarCaso((s % 7) + 1, s * 7919), d = M.destinos(p);
+    assert.deepEqual(d, M.destinos(p)); assert.equal(d.length, R.opcionesViaje); assert.ok(d.some((x) => x.id === p.ruta[1])); assert.equal(new Set(d.map((x) => x.id)).size, d.length);
+    assert.ok(new Set(d.map((x) => M.region(x.id))).size >= 3); for (const l of p.ruta.slice(2)) assert.ok(!d.some((x) => x.id === l), 'no revela paradas futuras');
+    const mal = d.find((x) => !p.ruta.includes(x.id)); M.viajar(p, mal.id); assert.ok(M.destinos(p).some((x) => x.id === p.ruta[0]), 'siempre se puede volver'); assert.equal(p.errados, 1);
   }
+});
+test('pistas: no nombran el destino, no se repiten y no usan rumbos cardinales', () => {
+  const v = new Set();
+  for (const [l, ps] of Object.entries(PISTAS)) for (const s of ps) { assert.ok(!s.includes(LOCALIDADES[l].n.split(' (')[0]), `${l}: ${s}`); assert.ok(!v.has(s)); v.add(s); assert.ok(!/al (norte|sur|este|oeste)/.test(s), s); }
+});
+test('ningún texto previo a la captura nombra a quien se busca', () => {
+  for (const c of CASOS) { const s = SOSPECHOSOS[c.culpable], [nom, ape] = s.n.split(' '), t = [c.resumen, c.titulo, c.mensaje[1], ...(c.id === 7 ? c.intro.map((x) => x[2]) : c.intro.map((x) => x[2]))].join(' '); if (c.id === 7) { assert.ok(!t.includes(nom)); continue; } for (const w of [nom, ape, s.alias]) assert.ok(!t.includes(w), `${c.id}: ${w}`); }
+});
+test('testigos: quién sabe qué cambia entre partidas, sin patrón fijo y sin callejones', () => {
+  const rumbo = [0, 0, 0], persona = [0, 0, 0]; let ambos = 0, nada = 0, tot = 0;
+  for (let s = 0; s < 400; s++) { const p = M.iniciarCaso((s % 7) + 1, s * 104729); p.saben.slice(0, -1).forEach((x) => { assert.ok(x.rumbo.length >= 1); for (const i of [0, 1, 2]) { const a = x.rumbo.includes(i), b = x.persona.includes(i); rumbo[i] += a; persona[i] += b; ambos += a && b; nada += !a && !b; tot++; } }); assert.equal(p.saben.filter((x) => x.cat).length, 6); }
+  for (const l of [rumbo, persona]) assert.ok(Math.max(...l) / Math.min(...l) < 1.15, l.join());
+  assert.ok(ambos / tot > 0.12 && nada / tot > 0.12, `${ambos / tot} ${nada / tot}`);
+});
+test('evidencias: cinco señas cualesquiera bastan para identificar a cada culpable', () => {
+  for (const c of CASOS) { const r = SOSPECHOSOS[c.culpable].r; for (const fuera of Object.keys(r)) { const n = Object.entries(SOSPECHOSOS).filter(([, s]) => (!s.secreto || c.id === 7) && Object.keys(r).every((k) => k === fuera || s.r[k] === r[k])); assert.equal(n.length, 1, `${c.id} sin ${fuera}`); } }
   for (const s of Object.values(SOSPECHOSOS)) for (const [k, v] of Object.entries(s.r)) assert.ok(RASGOS[k][v], k + v);
 });
-test('los siete casos se completan dentro del plazo y con holgura', () => {
-  for (const c of CASOS) {
-    const p = resolver(c.id);
-    assert.equal(p.estado, 'capturado'); assert.ok(M.restante(p) >= 12, `caso ${c.id}: ${M.restante(p)}h`);
-    const q = resolver(c.id, 'rapido'); assert.ok(q.puntos >= p.puntos);
+test('los siete casos se completan a tiempo, incluso preguntando todo a todos', () => {
+  for (const c of CASOS) for (let s = 1; s < 12; s++) {
+    const p = resolver(c.id, 'rapido', s * 977), q = resolver(c.id, 'todo', s * 977);
+    assert.equal(p.estado, 'capturado'); assert.equal(q.estado, 'capturado', `caso ${c.id} semilla ${s}`); assert.ok(p.puntos >= q.puntos); assert.ok(M.restante(p) >= 24, `${c.id}: ${M.restante(p)}`);
   }
 });
 test('orden de captura: exige evidencias, rechaza al inocente y penaliza', () => {
@@ -96,23 +98,26 @@ test('orden de captura: exige evidencias, rechaza al inocente y penaliza', () =>
   const r = M.identificar(p, 'tito'); assert.equal(r.ok, false); assert.equal(p.orden, null); assert.equal(p.erroresOrden, 1); assert.equal(p.t, R.horas.errorOrden);
   assert.throws(() => M.identificar(p, 'obsidiana'));
   assert.ok(M.identificar(p, 'colibri').ok); assert.throws(() => M.identificar(p, 'colibri'));
-  assert.throws(() => M.cercar(p), /destino final/);
+  assert.throws(() => M.cercar(p), /no está/);
 });
-test('base de datos: coincide en todas las características, cobra una vez y es unívoca con los testimonios', () => {
-  const p = M.iniciarCaso(1); assert.throws(() => M.buscar(p, {}));
+test('base de datos: coincide en todas las características y cobra una sola vez', () => {
+  const p = M.iniciarCaso(1, 5); assert.throws(() => M.buscar(p, {}));
   const a = M.buscar(p, { sexo: 'hombre', cabello: '' }); assert.ok(a.resultados.length > 3); assert.equal(p.t, 1);
   M.buscar(p, { sexo: 'hombre' }); assert.equal(p.t, 1);
-  for (const c of CASOS) { const q = M.iniciarCaso(c.id), r = SOSPECHOSOS[c.culpable].r, cr = Object.fromEntries(c.rasgos.slice(0, -1).filter(Boolean).map((k) => [k, r[k]])); assert.deepEqual(M.buscar(q, cr).resultados.map((s) => s.id), [c.culpable], 'caso ' + c.id); }
   assert.equal(M.buscar(p, { sexo: 'mujer', cabello: 'rojizo', objeto: 'radio' }).resultados.length, 0);
 });
-test('sin orden no hay captura, pero en el destino final aún se puede resolver', () => {
-  const p = M.iniciarCaso(3);
-  for (const l of p.caso.ruta.slice(1)) M.viajar(p, l);
-  assert.throws(() => M.cercar(p)); assert.equal(p.estado, 'activo');
+test('sin orden la persona huye a otro escondite y el caso sigue siendo resoluble', () => {
+  for (let s = 1; s < 40; s++) {
+    const p = M.iniciarCaso((s % 7) + 1, s * 13); for (const l of p.caso.ruta.slice(1)) M.viajar(p, l);
+    assert.ok(M.hayPersecucion(p)); M.verPersecucion(p); assert.ok(!M.hayPersecucion(p));
+    const loc = p.loc, r = M.cercar(p); assert.equal(r.arresto, false); assert.equal(p.estado, 'activo'); assert.equal(p.fugas, 1); assert.ok(!M.esFinal(p)); assert.throws(() => M.cercar(p));
+    const k = M.parada(p), i = p.saben[k].rumbo[0]; M.visitar(p, i); assert.ok(M.preguntar(p, i, 'destino').util); assert.notEqual(M.region(p.ruta.at(-1)), M.region(loc));
+    p.rasgos = { sexo: 1, cabello: 1, objeto: 1 }; assert.ok(M.identificar(p, p.caso.culpable).ok); M.viajar(p, p.ruta.at(-1)); assert.ok(M.hayPersecucion(p)); assert.ok(M.cercar(p).arresto); assert.equal(M.puntuar(p).fugas, -R.puntos.fuga);
+  }
 });
 test('plazo agotado: el caso termina y se puede reintentar', () => {
   const s = M.nuevaSesion({ genero: 'mujer' }), p = M.iniciarCaso(1);
-  let n = 0; while (p.estado === 'activo' && n++ < 500) M.viajar(p, p.loc === 'quito' ? 'otavalo' : 'quito');
+  let n = 0; while (p.estado === 'activo' && n++ < 500) M.viajar(p, M.destinos(p)[0].id);
   assert.equal(p.estado, 'escapado'); assert.throws(() => M.viajar(p, 'quito'));
   M.cerrarCaso(s, p); assert.equal(s.desbloqueados, 1); assert.deepEqual(s.mejores, {});
   assert.equal(M.iniciarCaso(1).estado, 'activo');
@@ -125,20 +130,20 @@ test('campaña: desbloqueo progresivo, mejor puntuación y rango final', () => {
   assert.ok(M.totalSesion(s) > 7000);
 });
 test('repetir una visita o pregunta no cuesta tiempo; la cultura es gratis; viajar respeta conexiones', () => {
-  const p = M.iniciarCaso(1); M.visitar(p, 0); const t = p.t; M.visitar(p, 0); M.preguntar(p, 0, 'cultura'); assert.equal(p.t, t);
+  const p = M.iniciarCaso(1, 3); M.visitar(p, 0); const t = p.t; M.visitar(p, 0); M.preguntar(p, 0, 'cultura'); assert.equal(p.t, t);
   M.preguntar(p, 0, 'destino'); M.preguntar(p, 0, 'destino'); assert.equal(p.t, t + 1);
-  assert.throws(() => M.viajar(p, 'macas')); assert.throws(() => M.preguntar(p, 1, 'destino'));
+  assert.throws(() => M.viajar(p, 'noexiste')); assert.throws(() => M.preguntar(p, 1, 'destino'));
 });
 test('juego aleatorio: nunca se alcanza un estado imposible', () => {
   let x = 7; const az = (n) => (x = (x * 1103515245 + 12345) % 2147483648) % n;
   for (let j = 0; j < 700; j++) {
-    const p = M.iniciarCaso((j % 7) + 1); let n = 0;
+    const p = M.iniciarCaso((j % 7) + 1, j * 7 + 1); let n = 0;
     while (p.estado === 'activo' && n++ < 400) {
       const antes = p.t, a = az(9);
-      if (a < 3) M.visitar(p, a); else if (a < 5) { if (p.visitados.has(p.loc + (a - 3))) M.preguntar(p, a - 3, ['destino', 'persona', 'cultura'][az(3)]); }
+      if (a < 3) M.visitar(p, a); else if (a < 5) { const i = az(3); if (p.visitados.has(p.loc + i)) M.preguntar(p, i, ['destino', 'persona', 'cultura'][az(3)]); }
       else if (a === 5 && !p.orden) { const l = M.listaSospechosos(p); M.identificar(p, l[az(l.length)].id); }
       else if (a === 6 && !az(4)) M.pedirAyuda(p); else if (M.puedeCercar(p)) M.cercar(p);
-      else { const d = M.destinos(p.loc); M.viajar(p, d[az(d.length)].id); }
+      else { const d = M.destinos(p); M.viajar(p, d[az(d.length)].id); }
       assert.ok(p.t >= antes); assert.ok(p.orden === null || p.orden === p.caso.culpable);
       if (p.estado === 'activo') { const h = M.fecha(p).getUTCHours(); assert.ok(h >= 7 && h < 23, 'hora ' + h); assert.ok(p.t < p.limite); }
     }

@@ -1,15 +1,34 @@
 // Motor de reglas: funciones puras sobre un estado en memoria. Sin DOM, sin Phaser, sin persistencia.
 import { REGLAS as R } from '../datos/reglas.js';
-import { CONEXIONES, LOCALIDADES, PROVINCIAS } from '../datos/geografia.js';
+import { LOCALIDADES, PROVINCIAS, REGIONES } from '../datos/geografia.js';
 import { CASOS } from '../datos/casos.js';
-import { SOSPECHOSOS, RASGOS, NEGATIVAS, LOCALES } from '../datos/personajes.js';
+import { PISTAS } from '../datos/pistas.js';
+import { PUNTOS } from '../datos/mapa.js';
+import { SOSPECHOSOS, CATEGORIAS, RASGOS, NEGATIVAS, LOCALES } from '../datos/personajes.js';
 
-const vecinos = {};
-for (const [a, b, tipo] of CONEXIONES) {
-  (vecinos[a] ??= []).push({ id: b, tipo, horas: R.viaje[tipo] });
-  (vecinos[b] ??= []).push({ id: a, tipo, horas: R.viaje[tipo] });
+// ---- Azar con semilla: la partida es distinta cada vez, pero reproducible en las pruebas
+const dado = (n) => () => { n = (n + 0x6d2b79f5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const mezclar = (l, az) => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(az() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+const sello = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+
+// ---- Viajes: se puede ir de una región a cualquier otra; el transporte depende de la distancia
+export const region = (loc) => PROVINCIAS[LOCALIDADES[loc].p].r;
+export const distancia = (a, b) => Math.round((Math.hypot(PUNTOS[a][0] - PUNTOS[b][0], PUNTOS[a][1] - PUNTOS[b][1]) / 41) * 111);
+export function transporte(a, b) {
+  const g = (region(a) === 'galapagos') + (region(b) === 'galapagos');
+  const tipo = g === 2 ? 'lancha' : g ? 'vuelo' : (R.tramos.find(([km]) => distancia(a, b) <= km) || [0, 'vuelo'])[1];
+  return { tipo, horas: R.viaje[tipo] };
 }
-export const destinos = (loc) => vecinos[loc] || [];
+// Destinos ofrecidos: el correcto, el regreso y señuelos repartidos entre las regiones. Estables mientras se está en la localidad.
+export function destinos(p) {
+  const k = parada(p), az = dado(p.semilla ^ sello(p.loc + p.ruta.length)), fijos = new Set();
+  if (k >= 0 && k < p.ruta.length - 1) fijos.add(p.ruta[k + 1]);
+  if (k < 0) fijos.add(p.ruta[p.avance]);
+  const previo = p.origen; if (previo && previo !== p.loc) fijos.add(previo);
+  const resto = mezclar(Object.keys(LOCALIDADES).filter((l) => l !== p.loc && !p.ruta.includes(l) && !fijos.has(l)), az), regs = mezclar(Object.keys(REGIONES), az);
+  for (let i = 0; fijos.size < R.opcionesViaje && i < 60; i++) { const j = resto.findIndex((l) => region(l) === regs[i % 4]); if (j >= 0) fijos.add(resto.splice(j, 1)[0]); }
+  return mezclar([...fijos], az).map((id) => ({ id, ...transporte(p.loc, id) }));
+}
 export const caso = (id) => CASOS.find((c) => c.id === id);
 
 export const nuevaSesion = (perfil) => ({ perfil, desbloqueados: 1, mejores: {}, fichas: new Set(), jugados: new Set(), completada: false });
@@ -37,35 +56,46 @@ export function plazo(c) {
   c.ruta.forEach((loc, i) => {
     if (i === c.ruta.length - 1) { avanzar(p, R.horas.cerco); return; }
     for (let k = 0; k < 3; k++) avanzar(p, R.horas.visitar);
-    for (let k = 0; k < 2; k++) avanzar(p, R.horas.preguntar);
+    for (let k = 0; k < 4; k++) avanzar(p, R.horas.preguntar);
     if (i === c.ruta.length - 2) { avanzar(p, R.horas.buscar); avanzar(p, R.horas.verificar); }
-    avanzar(p, destinos(loc).find((d) => d.id === c.ruta[i + 1]).horas);
+    avanzar(p, transporte(loc, c.ruta[i + 1]).horas);
   });
   return Math.ceil(p.t * R.margenPlazo);
 }
 
 // ---- Partida ----
-export function iniciarCaso(id) {
-  const c = caso(id);
-  return { caso: c, loc: c.ruta[0], t: 0, limite: plazo(c), estado: 'activo', avance: 0, pistas: [], rasgos: {}, orden: null, ultimaBusqueda: '',
-    errados: 0, ayudas: 0, erroresOrden: 0, visitados: new Set(), preguntas: new Set(), viajes: [], mensajeVisto: false, puntos: 0 };
+// Sorteo de cada parada: quiénes saben el rumbo y quiénes vieron a la persona. Un testigo puede saber todo, una cosa o nada.
+function sortear(p, k, cat, az) {
+  const elegir = () => mezclar([0, 1, 2], az).slice(0, az() < 0.45 ? 2 : 1), sig = p.ruta[k + 1];
+  return { rumbo: sig ? elegir() : [], persona: cat ? elegir() : [], cat, pistas: sig ? mezclar(PISTAS[sig], az) : [], frases: cat ? mezclar(RASGOS[cat][SOSPECHOSOS[p.caso.culpable].r[cat]][1], az) : [] };
+}
+export function iniciarCaso(id, semilla = Math.floor(Math.random() * 2 ** 31)) {
+  const c = caso(id), az = dado(semilla);
+  const p = { caso: c, semilla, ruta: [...c.ruta], loc: c.ruta[0], origen: null, t: 0, limite: plazo(c), estado: 'activo', avance: 0, pistas: [], rasgos: {}, orden: null, ultimaBusqueda: '',
+    errados: 0, ayudas: 0, erroresOrden: 0, fugas: 0, persecucion: new Set(), visitados: new Set(), preguntas: new Set(), viajes: [], mensajeVisto: false, puntos: 0 };
+  const cats = mezclar(Object.keys(CATEGORIAS), az); while (cats.length < c.ruta.length - 1) cats.splice(1 + Math.floor(az() * cats.length), 0, null);
+  p.saben = c.ruta.map((_, k) => sortear(p, k, cats[k] || null, az));
+  return p;
 }
 const activo = (p) => { if (p.estado !== 'activo') throw new Error('El caso ya terminó'); };
-export const parada = (p, loc = p.loc) => p.caso.ruta.indexOf(loc);
-export const esFinal = (p) => parada(p) === p.caso.ruta.length - 1;
-const variante = (p, arr, n = 0) => arr[(p.caso.id * 7 + p.loc.length * 3 + p.loc.charCodeAt(1) + n) % arr.length];
+export const parada = (p, loc = p.loc) => p.ruta.indexOf(loc);
+export const esFinal = (p) => parada(p) === p.ruta.length - 1;
+const variante = (p, arr, n = 0) => arr[(((p.semilla >>> 3) + sello(p.loc) + n * 7) >>> 0) % arr.length];
 
 export function viajar(p, dest) {
   activo(p);
-  const v = destinos(p.loc).find((d) => d.id === dest);
-  if (!v) throw new Error('Destino sin conexión');
+  const v = destinos(p).find((d) => d.id === dest);
+  if (!v) throw new Error('Destino no disponible');
   const origen = p.loc;
-  p.loc = dest; p.viajes.push(dest);
+  p.origen = origen; p.loc = dest; p.viajes.push(dest);
   const k = parada(p);
   if (k < 0) p.errados++; else p.avance = Math.max(p.avance, k);
   return { origen, dest, ...v, ...avanzar(p, v.horas) };
 }
-// Lugares 0 y 1: personas. Lugar 2: inspección de rastros.
+// La primera vez que se llega al escondite hay persecución.
+export const hayPersecucion = (p) => p.estado === 'activo' && esFinal(p) && !p.persecucion.has(p.loc);
+export const verPersecucion = (p) => p.persecucion.add(p.loc);
+
 export const testigos = (loc) => LOCALES[loc];
 export const costeVisita = (p, i) => (p.visitados.has(p.loc + i) ? 0 : R.horas.visitar);
 export function visitar(p, i) {
@@ -73,42 +103,32 @@ export function visitar(p, i) {
   if (!LOCALIDADES[p.loc].l[i]) throw new Error('Lugar inexistente');
   const coste = costeVisita(p, i);
   p.visitados.add(p.loc + i);
-  const r = { tipo: i === 2 ? 'inspeccion' : 'persona', nueva: null };
-  if (i === 2) {
-    const k = parada(p);
-    if (k < 0) r.texto = variante(p, NEGATIVAS.fueraInspeccion);
-    else if (esFinal(p)) r.texto = 'Hay movimiento: pasos rápidos, una sombra que se esconde. Quien busca está en esta ciudad.';
-    else { r.texto = p.caso.tramos[k].o; r.nueva = anotar(p, 'destino', r.texto, LOCALIDADES[p.loc].l[2][0], p.loc + 'o'); }
-  }
-  return { ...r, ...avanzar(p, coste) };
+  return avanzar(p, coste);
 }
 function anotar(p, tipo, texto, quien, id) {
   if (p.pistas.some((x) => x.id === id)) return null;
   const n = { id, tipo, texto, quien, loc: p.loc }; p.pistas.push(n); return n;
 }
-// Quién sabe qué: los papeles se alternan según la parada para que no sea mecánico.
-export const sabeDestino = (p, i) => i === (parada(p) + p.caso.id) % 2;
 export const costePregunta = (p, i, q) => (q === 'cultura' || p.preguntas.has(p.loc + i + q) ? 0 : R.horas.preguntar);
 export function preguntar(p, i, q) {
   activo(p);
-  if (!p.visitados.has(p.loc + i) || i > 1) throw new Error('Primero hay que visitar el lugar');
-  const coste = costePregunta(p, i, q), k = parada(p), quien = testigos(p.loc)[i].n;
+  if (!p.visitados.has(p.loc + i)) throw new Error('Primero hay que visitar el lugar');
+  const coste = costePregunta(p, i, q), k = parada(p), sab = p.saben[k], quien = testigos(p.loc)[i].n;
   p.preguntas.add(p.loc + i + q);
   const r = { util: false, nueva: null };
   if (q === 'cultura') { r.ficha = p.loc + i; r.util = true; }
-  else if (k < 0) r.texto = variante(p, NEGATIVAS.fuera, i + (q === 'persona'));
+  else if (k < 0) r.texto = variante(p, NEGATIVAS.fuera, i + (q === 'persona' ? 1 : 0));
   else if (q === 'destino') {
-    if (esFinal(p)) { r.texto = '¿Irse? No, si está aquí mismo, en la ciudad. Lo vi hace un momento.'.replace('Lo vi', 'Le vi pasar'); r.util = true; }
-    else if (sabeDestino(p, i)) { r.texto = p.caso.tramos[k].t; r.util = true; r.nueva = anotar(p, 'destino', r.texto, quien, p.loc + 't'); }
+    const n = sab.rumbo.indexOf(i);
+    if (esFinal(p)) { r.texto = variante(p, NEGATIVAS.aqui, i); r.util = true; }
+    else if (n >= 0) { r.texto = sab.pistas[n]; r.util = true; r.nueva = anotar(p, 'destino', r.texto, quien, `${p.loc}r${i}-${p.ruta.length}`); }
     else r.texto = variante(p, NEGATIVAS.destino, i);
   } else if (q === 'persona') {
-    const cat = p.caso.rasgos[k];
-    if (cat && !sabeDestino(p, i)) {
-      const valor = SOSPECHOSOS[p.caso.culpable].r[cat];
-      const f = RASGOS[cat][valor][1];
-      r.texto = f[k % f.length]; r.util = true; r.cat = cat;
-      p.rasgos[cat] = valor;
-      r.nueva = anotar(p, 'persona', r.texto, quien, p.loc + 'p');
+    const n = sab.persona.indexOf(i);
+    if (n >= 0) {
+      r.texto = sab.frases[n % sab.frases.length]; r.util = true; r.cat = sab.cat;
+      p.rasgos[sab.cat] = SOSPECHOSOS[p.caso.culpable].r[sab.cat];
+      r.nueva = anotar(p, 'persona', r.texto, quien, p.loc + 'p' + i);
     } else r.texto = variante(p, NEGATIVAS.persona, i);
   } else throw new Error('Pregunta desconocida');
   return { ...r, ...avanzar(p, coste) };
@@ -116,8 +136,8 @@ export function preguntar(p, i, q) {
 export function pedirAyuda(p) {
   activo(p);
   p.ayudas++;
-  const k = parada(p), ruta = p.caso.ruta; let texto;
-  if (esFinal(p)) texto = p.orden ? 'El objetivo está en esta ciudad. Tienda el cerco.' : 'El objetivo está en esta ciudad, pero falta la orden de captura.';
+  const k = parada(p), ruta = p.ruta; let texto;
+  if (esFinal(p)) texto = p.orden ? 'El objetivo está en esta ciudad. Tienda el cerco.' : 'El objetivo está en esta ciudad, pero falta la orden de aprehensión.';
   else {
     const sig = LOCALIDADES[ruta[k < 0 ? p.avance : k + 1]];
     texto = k < 0 ? `El rastro no pasa por aquí. La última señal firme es de ${sig.n}.` : `Cruzamos llamadas y peajes: el objetivo va hacia ${sig.n}, provincia de ${PROVINCIAS[sig.p].n}.`;
@@ -150,16 +170,26 @@ export function identificar(p, id) {
   p.erroresOrden++;
   return { ok: false, ...avanzar(p, R.horas.errorOrden) };
 }
-export const puedeCercar = (p) => p.estado === 'activo' && esFinal(p) && p.orden === p.caso.culpable;
+// ---- Cerco: con orden hay arresto; sin orden, la policía no puede detener a nadie y la persona huye a otro escondite.
+export const puedeCercar = (p) => p.estado === 'activo' && esFinal(p);
 export function cercar(p) {
-  if (!puedeCercar(p)) throw new Error('Hace falta la orden correcta y estar en el destino final');
-  const r = avanzar(p, R.horas.cerco);
-  if (!r.agotado) { p.estado = 'capturado'; p.puntos = puntuar(p).total; }
-  return r;
+  if (!puedeCercar(p)) throw new Error('El fugitivo no está en esta localidad');
+  const conOrden = p.orden === p.caso.culpable, r = avanzar(p, conOrden ? R.horas.cerco : R.horas.fuga);
+  if (r.agotado) return { ...r, arresto: false };
+  if (conOrden) { p.estado = 'capturado'; p.puntos = puntuar(p).total; return { ...r, arresto: true }; }
+  p.fugas++;
+  const az = dado(p.semilla + p.fugas * 977), aqui = p.ruta.length - 1;
+  p.ruta.push(mezclar(Object.keys(LOCALIDADES).filter((l) => !p.ruta.includes(l) && region(l) !== region(p.loc) && region(l) !== 'galapagos'), az)[0]);
+  // Los testigos de aquí vieron la fuga: vuelven a tener algo que contar.
+  const falta = Object.keys(CATEGORIAS).filter((c) => !(c in p.rasgos));
+  p.saben[aqui] = sortear(p, aqui, mezclar(falta.length ? falta : Object.keys(CATEGORIAS), az)[0], az);
+  p.saben.push(sortear(p, aqui + 1, null, az));
+  for (const i of [0, 1, 2]) for (const q of ['destino', 'persona']) p.preguntas.delete(p.loc + i + q);
+  return { ...r, arresto: false };
 }
 export function puntuar(p) {
-  const x = R.puntos, d = { base: x.base, tiempo: restante(p) * x.porHora, errados: -p.errados * x.destinoErrado, ayudas: -p.ayudas * x.ayudaDirecta, ordenes: -p.erroresOrden * x.errorOrden };
-  d.total = Math.max(x.minimo, d.base + d.tiempo + d.errados + d.ayudas + d.ordenes);
+  const x = R.puntos, d = { base: x.base, tiempo: restante(p) * x.porHora, errados: -p.errados * x.destinoErrado, ayudas: -p.ayudas * x.ayudaDirecta, ordenes: -p.erroresOrden * x.errorOrden, fugas: -p.fugas * x.fuga };
+  d.total = Math.max(x.minimo, d.base + d.tiempo + d.errados + d.ayudas + d.ordenes + d.fugas);
   return d;
 }
 export function cerrarCaso(s, p) {
@@ -169,7 +199,7 @@ export function cerrarCaso(s, p) {
   s.mejores[id] = Math.max(previo, p.puntos);
   if (nuevo) s.desbloqueados = id + 1;
   if (id === CASOS.length) s.completada = true;
-  for (const l of p.caso.ruta) { s.fichas.add(l + 0); s.fichas.add(l + 1); }
+  for (const l of p.ruta) for (const i of [0, 1, 2]) s.fichas.add(l + i);
   return { nuevo, record: p.puntos > previo };
 }
 export const totalSesion = (s) => Object.values(s.mejores).reduce((a, b) => a + b, 0);

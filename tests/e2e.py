@@ -17,33 +17,52 @@ async def pasar(p):
         await p.locator('.charla .btn.pri').click()
 async def reto(p, n): await p.locator('.casos button').nth(n - 1).click(); await p.wait_for_selector('.charla')
 async def viajar(p, nombre):
-    await p.click('#cmd2'); await p.wait_for_selector('.destino'); await p.locator('.destino').filter(has=p.locator('span', has_text=re.compile('^' + re.escape(nombre)))).first.click(); await p.locator('.pie .btn').click(); await p.wait_for_selector('.pie .btn', state='detached'); await p.wait_for_selector('.destino', state='detached')
+    await p.click('#cmd2'); await p.wait_for_selector('.destino'); await p.locator('.destino').filter(has=p.locator('span', has_text=re.compile('^' + re.escape(nombre)))).first.click(); await p.locator('.pie .btn').click(); await cine(p)
+async def cine(p):
+    # Las secuencias (viaje, persecución, arresto) se encadenan: espera a que termine la última
+    while True:
+        await p.wait_for_selector('.cine', state='detached'); await p.wait_for_timeout(90)
+        if not await p.locator('.cine').count(): return
+async def interrogar(p, fotos=False):
+    # Quién sabe qué es aleatorio: se pregunta a los tres. Devuelve (testigos con rumbo, testigos con señas)
+    r = [[], []]; await p.click('#cmd3'); await p.wait_for_selector('.lugar'); assert await p.locator('.lugar').count() == 3 and not await p.locator('.lugar .lupa').count()
+    if fotos: await foto(p, 'lugares')
+    for i in range(3):
+        await p.locator('.lugar').nth(i).click()
+        for j, q in enumerate(['Hacia dónde', 'Cómo era']):
+            await p.evaluate("document.querySelector('#aviso').textContent=''"); await btn(p, q)
+            if 'Nueva' in await p.locator('#aviso').inner_text(): r[j].append(i)
+        await btn(p, 'Cuénteme')
+        if fotos and i == 0: await foto(p, 'charla')
+        await btn(p, 'Otros lugares')
+    await p.keyboard.press('Escape'); return r
+async def orden(p, d):
+    await p.click('#cmd4'); await buscar(p, d['senas']); assert await p.locator('#resultado .ficha').count() == 1; await btn(p, 'Emitir orden'); assert await p.locator('.alerta.bien', has_text=d['alias']).count(); await p.keyboard.press('Escape')
+patrones = set()
 async def buscar(p, senas):
     await p.get_by_role('tab', name='Base de datos').click()
     for k in ['sexo', 'cabello', 'rasgo', 'aficion', 'gusto', 'objeto']: await p.locator(f'select[data-cat={k}]').select_option(senas.get(k, ''))
     await btn(p, 'Buscar coincidencias')
-async def datos(p, n): return await p.evaluate("""async n=>{const M=await import('./js/motor.js'),G=await import('./datos/geografia.js'),P=await import('./datos/personajes.js');const c=M.caso(n);return {ruta:c.ruta.map(l=>[l,G.LOCALIDADES[l].n]),alias:P.SOSPECHOSOS[c.culpable].alias,rasgos:c.rasgos,id:c.id,senas:Object.fromEntries(c.rasgos.slice(0,-1).filter(Boolean).map(k=>[k,P.SOSPECHOSOS[c.culpable].r[k]]))}}""", n)
-async def resolver(p, n, fotos=False):
+async def datos(p, n): return await p.evaluate("""async n=>{const M=await import('./js/motor.js'),G=await import('./datos/geografia.js'),P=await import('./datos/personajes.js');const c=M.caso(n);return {ruta:c.ruta.map(l=>[l,G.LOCALIDADES[l].n]),alias:P.SOSPECHOSOS[c.culpable].alias,senas:P.SOSPECHOSOS[c.culpable].r}}""", n)
+async def resolver(p, n, fotos=False, fuga=False):
     await reto(p, n)
     if fotos: await p.wait_for_timeout(200); await foto(p, 'intro')
     await pasar(p); d = await datos(p, n); R = d['ruta']
     for k in range(len(R) - 1):
-        a = (k + d['id']) % 2; await p.click('#cmd3'); await p.wait_for_selector('.lugar')
-        if fotos and k == 0: await foto(p, 'lugares')
-        await p.locator('.lugar').nth(2).click(); await p.wait_for_selector('.hallazgo')
-        if fotos and k == 0: await foto(p, 'hallazgo')
-        await btn(p, 'Otros lugares'); await p.locator('.lugar').nth(a).click(); await btn(p, 'Hacia dónde'); await btn(p, 'Cuénteme')
-        if fotos and k == 0: await foto(p, 'charla')
-        if d['rasgos'][k]: await btn(p, 'Otros lugares'); await p.locator('.lugar').nth(1 - a).click(); await btn(p, 'Cómo era')
-        await p.keyboard.press('Escape')
-        if k == len(R) - 2:
-            await p.click('#cmd4'); await p.get_by_role('tab', name='Fichas').click()
-            if fotos: await foto(p, 'terminal')
-            await buscar(p, d['senas']); assert await p.locator('#resultado .ficha').count() == 1; await foto(p, 'base') if fotos else None; await btn(p, 'Emitir orden'); assert await p.locator('.alerta.bien', has_text=d['alias']).count(); await p.keyboard.press('Escape')
+        rumbo, senas = await interrogar(p, fotos and k == 0); assert rumbo, 'nadie sabe el rumbo'; patrones.add((tuple(rumbo), tuple(senas)))
+        if k == len(R) - 2 and not fuga:
+            await orden(p, d)
+            if fotos: await p.click('#cmd4'); await p.get_by_role('tab', name='Fichas').click(); await foto(p, 'terminal'); await p.keyboard.press('Escape')
         if fotos and k == 1: await p.click('#cmd2'); await p.wait_for_timeout(300); await foto(p, 'mapa'); await p.keyboard.press('Escape'); await foto(p, 'panel')
         await viajar(p, R[k + 1][1]); await pasar(p)
-    await p.click('.cerco'); await p.wait_for_timeout(300)
+    if fuga:
+        # Sin orden: la policía no puede detener, la persona huye y hay que seguirla con la orden
+        await p.click('.cerco'); await btn(p, 'sin orden'); await cine(p); assert await p.get_by_role('heading', name='ha escapado').count(); await foto(p, 'escape'); await pasar(p); assert not await p.locator('.cerco').count()
+        await interrogar(p); await orden(p, d); await p.click('#cmd2'); t = (await p.locator('.cols .de-destino').last.inner_text()).split('\n')[-1]
+        dest = await p.evaluate("""async t=>{const P=(await import('./datos/pistas.js')).PISTAS,G=await import('./datos/geografia.js');const l=Object.keys(P).find(k=>P[k].some(x=>t.includes(x)));return G.LOCALIDADES[l].n}""", t); await p.keyboard.press('Escape'); await viajar(p, dest); await pasar(p); print('  escapó a', dest)
+    await p.click('.cerco'); await cine(p); await p.wait_for_timeout(300)
     if fotos: await foto(p, 'captura')
+    if fuga: await btn(p, 'Leer el informe'); assert await p.get_by_text('Fugas sin orden').count(); pts = await p.locator('.puntos dd').last.inner_text(); await btn(p, 'Continuar'); await pasar(p); await btn(p, 'Ir al tablero'); return int(pts)
     await btn(p, 'Leer el informe'); 
     if fotos: await foto(p, 'informe')
     pts = await p.locator('.puntos dd').last.inner_text(); await btn(p, 'Continuar'); await pasar(p)
@@ -58,15 +77,28 @@ async def main():
         b = await pw.chromium.launch()
         # 1. Campaña completa
         c = await b.new_context(viewport={'width': 1280, 'height': 720}, service_workers='block'); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await empezar(p); await foto(p, 'tablero')
-        for n in range(1, 8): print('caso', n, await resolver(p, n, fotos=n == 1), 'puntos')
+        for n in range(1, 8): print('caso', n, await resolver(p, n, fotos=n == 1, fuga=n == 2), 'puntos')
+        print('combinaciones de testigos vistas:', len(patrones)); assert len(patrones) > 6
         assert await p.get_by_text('Campaña completada').count(); await foto(p, 'final'); await btn(p, 'Volver al tablero'); assert await p.locator('.casos .hecho').count() == 7
         # 2. Repetición sin introducción, orden equivocada, ayuda y plazo agotado
         await reto(p, 2); assert await p.locator('.charla .cuenta').inner_text() == '1 / 1'; await pasar(p)
-        await p.click('#cmd4'); await buscar(p, {'sexo': 'hombre'}); assert await p.locator('#resultado .ficha').count() > 3 and not await p.get_by_role('button', name='Emitir orden').count(); await buscar(p, {'sexo': 'mujer', 'cabello': 'rojizo', 'objeto': 'radio'}); assert await p.get_by_text('Ninguna ficha').count(); await buscar(p, {'sexo': 'hombre', 'cabello': 'negro', 'objeto': 'llavero', 'rasgo': 'gafas'}); await btn(p, 'Emitir orden'); assert await p.get_by_text('El juez pide').count(); await p.get_by_role('tab', name='Ayuda').click(); await btn(p, 'Pedir el rastreo'); assert 'Ibarra' in await p.locator('#ayuda-t').inner_text(); await p.keyboard.press('Escape')
+        await p.click('#cmd4'); await buscar(p, {'sexo': 'hombre'}); assert await p.locator('#resultado .ficha').count() > 3 and not await p.get_by_role('button', name='Emitir orden').count(); await buscar(p, {'sexo': 'mujer', 'cabello': 'rojizo', 'objeto': 'radio'}); assert await p.get_by_text('Ninguna ficha').count(); await buscar(p, {'sexo': 'hombre', 'cabello': 'negro', 'objeto': 'llavero', 'rasgo': 'gafas'}); await btn(p, 'Emitir orden'); assert await p.get_by_text('El juez pide').count(); await p.get_by_role('tab', name='Ayuda').click(); await btn(p, 'Pedir el rastreo'); assert 'Montecristi' in await p.locator('#ayuda-t').inner_text(); await p.keyboard.press('Escape')
         for i in range(60):
             if await p.get_by_text('El rastro se enfrió').count(): break
-            await p.click('#cmd2'); await p.locator('.destino').first.click(); await p.locator('.pie .btn').click(); await p.wait_for_selector('.destino', state='detached'); await p.wait_for_timeout(120); await pasar(p)
+            await p.click('#cmd2'); await p.locator('.destino').first.click(); await p.locator('.pie .btn').click(); await btn(p, 'Saltar'); await cine(p); await pasar(p)
         assert await p.get_by_text('El rastro se enfrió').count(); await foto(p, 'fracaso'); await btn(p, 'Reintentar'); await pasar(p); assert await p.locator('.juego').count()
+        # 2b. Secuencias con animación completa, sin saltarlas
+        c2 = await b.new_context(viewport={'width': 390, 'height': 844}, device_scale_factor=2, service_workers='block'); q = await c2.new_page(); vigilar(q); await q.goto(U); await q.wait_for_selector('.portada'); await q.get_by_role('button', name='Comenzar').click(); await q.get_by_role('button', name='Aceptar').click(); await reto(q, 1)
+        while await q.locator('.charla').count(): await q.locator('.charla .btn.pri').click()
+        for i, (_, nom) in enumerate((await datos(q, 1))['ruta'][1:]):
+            await q.click('#cmd2'); await q.locator('.destino', has_text=nom).first.click(); await q.locator('.pie .btn').click(); await q.wait_for_selector('.cine'); await q.wait_for_timeout(1500 if i in (0, 5) else 200)
+            if i == 0: await foto(q, 'movil-viaje')
+            if i < 5: await btn(q, 'Saltar')
+            else:
+                await q.wait_for_selector('.cine h2:has-text("Fugitivo")', timeout=9000); await q.wait_for_timeout(1900); await foto(q, 'movil-persecucion')
+            await cine(q)
+            while await q.locator('.charla').count(): await q.locator('.charla .btn.pri').click()
+        await q.click('.cerco'); await btn(q, 'sin orden'); await q.wait_for_timeout(3000); await foto(q, 'movil-arresto'); await cine(q); assert await q.get_by_role('heading', name='ha escapado').count(); await c2.close(); print('animaciones completas ok')
         # 3. Nada persistido
         s = await p.evaluate("async()=>[localStorage.length,sessionStorage.length,document.cookie,(await indexedDB.databases?.()||[]).length]"); assert s == [0, 0, '', 0], s
         await c.close()
@@ -87,7 +119,7 @@ async def main():
             await p.locator('#cmd4').tap(); await p.get_by_role('tab', name='Fichas').tap(); await desborde(p, nom + ' terminal'); await p.get_by_role('tab', name='Base de datos').tap(); await desborde(p, nom + ' base'); await foto(p, nom + '-base'); await foto(p, nom + '-terminal'); await c.close()
         print('tamaños revisados')
         # 6. Caché y sin conexión
-        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=23}")
+        c = await b.new_context(viewport={'width': 390, 'height': 844}); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await p.evaluate("navigator.serviceWorker.ready"); await p.wait_for_function("async()=>{const k=await caches.keys();return k.length===1&&(await (await caches.open(k[0])).keys()).length>=25}")
         await c.set_offline(True); await p.wait_for_timeout(300); assert await p.locator('#red').is_visible(); await p.close(); p = await c.new_page(); vigilar(p); await p.goto(U); await p.wait_for_selector('.portada'); await empezar(p); await reto(p, 1); await pasar(p); assert await p.locator('.juego canvas').count(); await c.set_offline(False); await p.wait_for_timeout(300); assert not await p.locator('#red').is_visible(); await c.close(); print('sin conexión ok')
         await b.close()
     print('ERRORES:', errs or 'ninguno'); sys.exit(bool(errs))
