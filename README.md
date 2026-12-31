@@ -2,6 +2,7 @@
 
 Videojuego web de investigación y viajes por las 24 provincias del Ecuador. Phaser 3 y JavaScript, sin compilación.
 
+- Jugar: https://joseestebanandino.github.io/ecuador-expediente-secreto/
 - Jugar en local: `npm start` y abrir http://localhost:8080
 - Pruebas del motor: `npm test`
 - Prueba completa en navegador: `python3 -m http.server 8123 &` y `python3 tests/e2e.py` (requiere Playwright)
@@ -16,6 +17,8 @@ Videojuego web de investigación y viajes por las 24 provincias del Ecuador. Pha
 | `js/main.js` | Interfaz y flujo |
 | `js/escenas.js` | Escenas de Phaser: lugar, mapa, viaje, rastros, escondite, arresto y captura |
 | `js/paisajes.js`, `js/pincel.js` | Ilustraciones de cada localidad y sus primitivas |
+| `js/hitos.js` | Edificios, monumentos y animales reconocibles de cada lugar |
+| `js/encuentros.js` | Una escena propia para cada una de las 90 personas interrogadas |
 | `js/cine.js` | Personajes, vehículos y paisajes de las secuencias animadas |
 | `js/vida.js` | Lo que se mueve en cada localidad: personas, animales, vehículos, clima y luces |
 | `js/arte.js` | Retratos y mapa |

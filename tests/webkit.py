@@ -35,10 +35,10 @@ def cine():
         espera("!document.querySelector('.cine')", 20); time.sleep(.1)
         if J("return !document.querySelector('.cine')"): return
 def resolver(n):
-    clic(f'.casos li:nth-child({n}) button'); espera("document.querySelector('.charla')"); pasar(); c = datos(n); R = c['ruta']
+    caso = int(J(f"return document.querySelector('.casos li:nth-child({n}) button').dataset.caso")); assert (caso == 7) == (n == 7); clic(f'.casos li:nth-child({n}) button'); espera("document.querySelector('.charla')"); pasar(); c = datos(caso); R = c['ruta']
     for k in range(len(R) - 1):
         clic('#cmd3')
-        for i in range(3): clic(f'.lugar:nth-child({i+1})'); clic('.preguntas .btn', 'Hacia'); clic('.preguntas .btn', 'Cómo era'); clic('.preguntas .btn', 'Cuénteme'); clic('.btn', 'Otros lugares')
+        for i in range(3): clic(f'.lugar:nth-child({i+1})'); espera("document.querySelector('.encuentro .marco canvas')"); clic('.preguntas .btn', 'Hacia'); clic('.preguntas .btn', 'Cómo era'); clic('.preguntas .btn', 'Cuénteme'); clic('.btn', 'Otros lugares')
         clic('.cerrar')
         if k == len(R) - 2: clic('#cmd4'); clic('[role=tab]', 'Base de datos'); [J("const s=document.querySelector(`select[data-cat=${arguments[0]}]`);s.value=arguments[1];s.dispatchEvent(new Event('change'))", *x) for x in c['senas']]; clic('.busqueda .btn'); clic('.btn', 'Emitir orden'); espera("document.querySelector('.alerta.bien')"); clic('.cerrar')
         clic('#cmd2'); e = espera(f"[...document.querySelectorAll('button.destino')].find(b=>b.querySelector('span').textContent.startsWith({R[k+1]!r}))"); J("arguments[0].scrollIntoView({block:'center'})", e); e.click(); clic('.pie .btn'); cine(); espera("document.querySelector('.rotulo h1').textContent===" + repr(R[k+1])); pasar()

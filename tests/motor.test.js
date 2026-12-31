@@ -8,6 +8,8 @@ import { LOCALIDADES, PROVINCIAS, REGIONES } from '../datos/geografia.js';
 import { SOSPECHOSOS, RASGOS, LOCALES } from '../datos/personajes.js';
 import { FICHAS, FUENTES, PREGUNTAS } from '../datos/cultura.js';
 import { PROVS, PUNTOS, RLE, ANCHO, ALTO } from '../datos/mapa.js';
+import { ENCUENTROS, vestir } from '../js/encuentros.js';
+import { POSES } from '../js/pincel.js';
 
 const resolver = (id, estilo = 'rapido', semilla = id * 31) => {
   const p = M.iniciarCaso(id, semilla), n = p.ruta.length;
@@ -72,8 +74,24 @@ test('pistas: no nombran el destino, no se repiten y no usan rumbos cardinales',
   const v = new Set();
   for (const [l, ps] of Object.entries(PISTAS)) for (const s of ps) { assert.ok(!s.includes(LOCALIDADES[l].n.split(' (')[0]), `${l}: ${s}`); assert.ok(!v.has(s)); v.add(s); assert.ok(!/al (norte|sur|este|oeste)/.test(s), s); }
 });
-test('ningún texto previo a la captura nombra a quien se busca', () => {
-  for (const c of CASOS) { const s = SOSPECHOSOS[c.culpable], [nom, ape] = s.n.split(' '), t = [c.resumen, c.titulo, c.mensaje[1], ...(c.id === 7 ? c.intro.map((x) => x[2]) : c.intro.map((x) => x[2]))].join(' '); if (c.id === 7) { assert.ok(!t.includes(nom)); continue; } for (const w of [nom, ape, s.alias]) assert.ok(!t.includes(w), `${c.id}: ${w}`); }
+test('ningún texto previo a la captura nombra a quien se busca, en cualquier puesto', () => {
+  for (const c of CASOS) for (const n of c.id === 7 ? [7] : [1, 2, 3, 4, 5, 6]) {
+    const x = M.armarCaso(c.id, n), s = SOSPECHOSOS[c.culpable], [nom, ape] = s.n.split(' '), t = [x.resumen, x.titulo, x.mensaje[1], ...x.intro.map((l) => l[2])].join(' ');
+    if (c.id === 7) { assert.ok(!t.includes(nom)); continue; } for (const w of [nom, ape, s.alias]) assert.ok(!t.includes(w), `${c.id} en ${n}: ${w}`);
+  }
+});
+test('orden de los casos: aleatorio, completo y con Obsidiana siempre al final', () => {
+  const primeros = new Set(), ordenes = new Set();
+  for (let s = 0; s < 300; s++) { const o = M.sortearOrden(s * 7919); assert.equal(o.at(-1), 7); assert.equal(CASOS.find((c) => c.id === o.at(-1)).culpable, 'obsidiana'); assert.deepEqual([...o].sort(), [1, 2, 3, 4, 5, 6, 7]); primeros.add(o[0]); ordenes.add(o.join()); }
+  assert.equal(primeros.size, 6); assert.ok(ordenes.size > 150);
+});
+test('historia: las fechas avanzan con el puesto y ningún caso anuncia un puesto que quizá no le toque', () => {
+  let antes = ''; for (let n = 1; n <= 7; n++) { const c = M.armarCaso(n === 7 ? 7 : (n % 6) + 1, n); assert.ok(c.inicio > antes); antes = c.inicio; assert.equal(c.puesto, n); assert.ok(c.mensaje[1].length > 40 && c.epilogo.length); }
+  for (const c of CASOS.slice(0, 6)) { const t = [c.resumen, c.mensaje, ...c.intro.map((l) => l[2]), ...c.epilogo.map((l) => l[2])].join(' '); assert.ok(!/primera pieza|segunda pieza|tercera pieza|quinta pieza|sexta pieza|Obsidiana|Quintanar|otra vez/i.test(t), `caso ${c.id}: ${t.match(/.{20}(primera pieza|segunda pieza|quinta pieza|sexta pieza|Obsidiana|Quintanar|otra vez).{10}/i)}`); }
+});
+test('encuentros: las 90 personas tienen escena propia con pose válida', () => {
+  let n = 0; for (const [l, ps] of Object.entries(LOCALES)) { assert.equal(ENCUENTROS[l].length, 3, l); ps.forEach((_, i) => { const e = ENCUENTROS[l][i]; assert.ok(POSES[e.p[4]], `${l} ${i}: ${e.p[4]}`); assert.equal(typeof e.f, 'function'); assert.ok(vestir(l, i).piel); n++; }); }
+  assert.equal(n, 90);
 });
 test('testigos: quién sabe qué cambia entre partidas, sin patrón fijo y sin callejones', () => {
   const rumbo = [0, 0, 0], persona = [0, 0, 0]; let ambos = 0, nada = 0, tot = 0;
@@ -124,7 +142,7 @@ test('plazo agotado: el caso termina y se puede reintentar', () => {
 });
 test('campaña: desbloqueo progresivo, mejor puntuación y rango final', () => {
   const s = M.nuevaSesion({ genero: 'mujer' });
-  for (let id = 1; id <= 7; id++) { assert.equal(s.desbloqueados, id); M.cerrarCaso(s, resolver(id)); }
+  for (let n = 1; n <= 7; n++) { assert.equal(s.desbloqueados, n); M.cerrarCaso(s, resolver(s.orden[n - 1])); }
   assert.ok(s.completada); assert.equal(Object.keys(s.mejores).length, 7);
   const p = resolver(1); p.puntos = 100; const antes = s.mejores[1]; M.cerrarCaso(s, p); assert.equal(s.mejores[1], antes); assert.equal(s.desbloqueados, 7);
   assert.ok(M.totalSesion(s) > 7000);

@@ -9,10 +9,10 @@ import { LOCALES } from '../datos/personajes.js';
 const TERCERO = { quito: [402, 260, 1.3, 'trabaja', 1], otavalo: [372, 264, 1.3, 'toca', -1], ibarra: [430, 262, 1.35, 'baila', 1], urcuqui: [102, 264, 1.3, 'saluda', 1], yachay: [326, 264, 1.25, 'charla', 1], tulcan: [348, 264, 1.25, 'charla', 1], latacunga: [350, 256, 1.25, 'muestra', 1], pujili: [326, 266, 1.25, 'saluda', -1], ambato: [430, 262, 1.25, 'saluda', -1], riobamba: [136, 267, 1.25, 'trabaja', 1], guaranda: [440, 264, 1.25, 'trabaja', 1], ingapirca: [130, 266, 1.25, 'trabaja', 1], cuenca: [60, 230, 1.1, 'charla', 1], loja: [204, 267, 1.25, 'charla', 1], esmeraldas: [442, 264, 1.3, 'trabaja', 1], santodomingo: [334, 262, 1.3, 'trabaja', 1], montecristi: [328, 265, 1.3, 'trabaja', 1], santaelena: [266, 266, 1.3, 'busca', 1], guayaquil: [424, 264, 1.25, 'trabaja', 1], babahoyo: [292, 212, 1, 'saluda', -1], machala: [176, 267, 1.3, 'charla', 1], zaruma: [282, 262, 1.2, 'charla', -1], nuevaloja: [40, 262, 1.25, 'saluda', 1], coca: [444, 248, 1.15, 'trabaja', 1], tena: [48, 267, 1.2, 'muestra', -1], puyo: [172, 267, 1.3, 'trabaja', 1], macas: [322, 266, 1.3, 'trabaja', -1], zamora: [102, 266, 1.3, 'busca', 1], baquerizo: [300, 264, 1.25, 'saluda', 1], ayora: [272, 244, 1.05, 'charla', -1] };
 // Orden: [efecto, ...datos]. Alturas y posiciones en unidades de 480x270.
 const VIDA = {
-  quito: [['chorro', 330, 197, 218], ['palomas', 214, 236, 6], ['cruza', 'carro:taxi', 212, 0.42, 9000, 1, 2.5], ['pasea', 264, 3]],
+  quito: [['chorro', 330, 190, 219], ['palomas', 214, 236, 6], ['cruza', 'carro:taxi', 212, 0.42, 9000, 1, 2.5], ['pasea', 264, 3]],
   otavalo: [['aves', 'condor', 1, 40, 80, 0.8], ['notas', 372, 214], ['pasea', 268, 3], ['animal', 'perro', 266, 14000]],
   ibarra: [['pasea', 267, 2], ['cruza', 'carro:bici', 266, 0.8, 12000, -1], ['notas', 430, 214], ['mariposas', 200, 206, 4]],
-  urcuqui: [['chorro', 244, 208, 234], ['humo', 404, 150], ['humo', 420, 152], ['humo', 412, 144], ['aves', 'condor', 1, 40, 70, 0.7], ['mariposas', 60, 250, 5], ['pasea', 269, 1]],
+  urcuqui: [['humo', 404, 150], ['humo', 420, 152], ['humo', 412, 144], ['aves', 'condor', 1, 40, 70, 0.7], ['mariposas', 60, 250, 5], ['pasea', 269, 1]],
   yachay: [['pasea', 267, 2], ['cruza', 'carro:bici', 226, 0.6, 9000, 1, 2.5], ['petalos', 190, 200], ['engranaje', 0, 0]],
   tulcan: [['niebla', 190, 0.16], ['aves', 'condor', 1, 50, 90, 0.8], ['pasea', 267, 2], ['animal', 'perro', 262, 16000]],
   latacunga: [['humo', 27, 176], ['confeti'], ['notas', 270, 200], ['pasea', 268, 2], ['cruza', 'carro:camioneta', 214, 0.45, 11000, -1, 2.5]],
@@ -111,4 +111,5 @@ export function animar(s, loc, minimo = false) {
   for (let i = 0; i < 2; i++) { const n = s.img(entre(0, 480), 26 + i * 26, s.tex('nube-' + i, () => Cine.nubecita(i))).setDepth(0.5).setAlpha(0.85); s.tweens.add({ targets: n, x: 560, duration: (560 - n.x) * 190, onComplete: () => { n.x = -80; s.tweens.add({ targets: n, x: 560, duration: 120000, repeat: -1 }); } }); }
   for (const [f, ...d] of VIDA[loc]) E[f](s, ...d);
 }
+export const efectos = (s, l = []) => { for (const [f, ...d] of l) E[f](s, ...d); };
 export const SITIOS = Object.keys(VIDA), TERCEROS = Object.keys(TERCERO);

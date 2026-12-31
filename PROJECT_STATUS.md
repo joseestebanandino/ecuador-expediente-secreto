@@ -1,15 +1,15 @@
 # Estado del proyecto
 
 **Objetivo:** videojuego educativo de investigación en siete casos por el Ecuador.
-**Versión:** v0.5.2. Campaña completa y jugable. **No publicada en GitHub Pages.**
-**Último commit funcional y tag estable:** `v0.5.2` (rama `master`).
+**Versión:** v0.6.0. Campaña completa y jugable. Publicada en https://joseestebanandino.github.io/ecuador-expediente-secreto/ (rama `master`).
+**Último commit funcional y tag estable:** `v0.6.0` (rama `master`).
 
 ## Terminado
 Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes, base de datos con 18 fichas, 24 provincias, 30 localidades, 90 fichas ampliadas, mapa, terminal, puntuación, tutorial, preguntas, siete melodías suaves, accesibilidad y diseño adaptable.
 
 ## Probado (Chromium)
-- 19 pruebas del motor, incluidas 700 partidas aleatorias.
-- Campaña completa con clics reales, preguntando a los tres testigos; fuga sin orden y captura posterior en otra ciudad (caso 2).
+- 22 pruebas del motor, incluidas 700 partidas aleatorias.
+- Campaña completa con clics reales, preguntando a los tres testigos; fuga sin orden y captura posterior en otra ciudad (caso 2, en el puesto que le toque).
 - Viaje, escondite y arresto con la animación completa, sin saltarlos.
 - Orden denegada sin evidencias, ayuda, plazo agotado y reintento.
 - Teclado, audio activo, seis tamaños de pantalla y texto grande.
@@ -28,10 +28,13 @@ Etapas 1 a 8 y la caché de la etapa 9: siete casos, villana, seis delincuentes,
 - Duración real de los casos (15 a 25 minutos es una estimación).
 
 ## Pendiente
-1. Repositorio personal: la sesión no puede crearlo. Subir `master`, `develop` y tags; activar Pages; comprobar la URL.
+1. Con fuga sin orden e interrogando a todos en cada parada, el plazo solo alcanza siempre en el caso 2: valorar una prórroga.
 2. Contrastar las fichas marcadas en `FUENTES.md` y sustituir fuentes no institucionales.
 
 ## Decisiones técnicas
+- Los hitos de cada ciudad (`js/hitos.js`) son dibujos propios a partir de sus rasgos reales, observados en fotografías públicas de referencia (Bing Imágenes, 30-12-2026). No se copió ni se incluye ninguna foto.
+- Cada testigo tiene escena propia (`js/encuentros.js`): 90 fondos con su primer plano, vestuario, pose y vida. Se muestra al pulsar su nombre en Investigar; la persona respira, parpadea y mueve la boca mientras sale el texto.
+- Los casos 1 a 6 se barajan en cada partida (`sortearOrden`) y Obsidiana es siempre el último. El hilo de la trama vive en `HILO` (`datos/casos.js`) y depende del puesto, no del caso.
 - Cada localidad tiene tres testigos propios, coherentes con el lugar que atienden, y una ilustración propia de 960x540 (`js/paisajes.js`, pintada con `js/pincel.js`).
 - Las rutas saltan siempre de una región a otra. El transporte sale de la distancia en el mapa, y cada parada ofrece seis destinos.
 - Quién sabe el rumbo y quién vio a la persona se sortea en cada partida (semilla en `iniciarCaso`). Al menos un testigo sabe cada cosa.

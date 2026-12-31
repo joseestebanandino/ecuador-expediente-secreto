@@ -5,7 +5,6 @@ import * as Esc from './escenas.js';
 import { audio } from './audio.js';
 import { REGLAS as R, NOMBRES } from '../datos/reglas.js';
 import { LOCALIDADES, PROVINCIAS, REGIONES } from '../datos/geografia.js';
-import { CASOS } from '../datos/casos.js';
 import { COLABORADORES, LOCALES, SOSPECHOSOS, CATEGORIAS, RASGOS } from '../datos/personajes.js';
 import { FICHAS, FUENTES, PREGUNTAS } from '../datos/cultura.js';
 
@@ -107,20 +106,20 @@ function tablero() {
   cerrarTodo(); p = null; document.body.dataset.pantalla = 'tablero'; audio.musica('menu');
   app.replaceChildren(h('main', { class: 'tablero' },
     h('header', {}, cara(Arte.aspectoJugador(sesion.perfil.genero), 'neutral', 'cara grande'), h('div', {}, h('h1', {}, 'Agente ' + sesion.perfil.nombre), h('p', {}, `${M.rango(sesion)}, de ${sesion.perfil.origen}`), h('p', { class: 'total' }, `${M.totalSesion(sesion)} puntos`)), boton('Menú', portada, 'sec')),
-    h('ol', { class: 'casos' }, CASOS.map((c) => {
-      const ab = c.id <= sesion.desbloqueados, mejor = sesion.mejores[c.id];
-      return h('li', { class: ab ? (mejor ? 'hecho' : 'abierto') : 'cerrado' }, h('button', { type: 'button', disabled: !ab, onclick: () => { audio.desbloquear(); audio.fx('clic'); empezar(c.id); } },
-        h('span', { class: 'num' }, c.id), h('span', { class: 'txt' }, h('strong', {}, ab ? c.titulo : 'Expediente sellado'), h('span', {}, ab ? c.resumen : `Se abre al resolver el caso ${c.id - 1}.`)),
+    h('ol', { class: 'casos' }, sesion.orden.map((id, k) => {
+      const c = M.caso(id), n = k + 1, ab = n <= sesion.desbloqueados, mejor = sesion.mejores[c.id];
+      return h('li', { class: ab ? (mejor ? 'hecho' : 'abierto') : 'cerrado' }, h('button', { type: 'button', disabled: !ab, 'data-caso': c.id, onclick: () => { audio.desbloquear(); audio.fx('clic'); empezar(c.id); } },
+        h('span', { class: 'num' }, n), h('span', { class: 'txt' }, h('strong', {}, ab ? c.titulo : 'Expediente sellado'), h('span', {}, ab ? c.resumen : `Se abre al resolver el caso ${k}.`)),
         h('span', { class: 'est' }, mejor ? `Mejor: ${mejor}` : ab ? 'Investigar' : 'Cerrado')));
     })),
     sesion.completada && h('p', { class: 'alerta bien' }, 'Campaña completada. Puede repetir cualquier caso para mejorar su marca de esta sesión.'),
     h('div', { class: 'fila' }, boton('Archivo cultural', () => archivo()), boton('Instrucciones', instrucciones, 'sec'), boton('Opciones', opciones, 'sec'))));
 }
 function empezar(id) {
-  const c = M.caso(id); repeticion = sesion.jugados.has(id); p = M.iniciarCaso(id); tutorial = id === 1 && !repeticion ? 1 : 0;
+  const n = sesion.orden.indexOf(id) + 1; repeticion = sesion.jugados.has(id); p = M.iniciarCaso(id, undefined, n); const c = p.caso; tutorial = n === 1 && !repeticion ? 1 : 0;
   panel();
   const plazo = ['coord', 'serio', `Objeto robado: ${c.pieza.toLowerCase()}. Tiene hasta el ${dia(M.fecha(p, p.limite))} a las ${reloj(M.fecha(p, p.limite))}. Pasada esa hora, el rastro se enfría.`];
-  dialogo(`Caso ${id}: ${c.titulo}`, repeticion ? [plazo] : [...c.intro, plazo], () => { musicaLugar(); pistaTutorial(); }, { omitir: !repeticion, musica: 'villana' });
+  dialogo(`Caso ${n}: ${c.titulo}`, repeticion ? [plazo] : [...c.intro, plazo], () => { musicaLugar(); pistaTutorial(); }, { omitir: !repeticion, musica: 'villana' });
 }
 
 // ---------- Panel principal ----------
@@ -144,7 +143,7 @@ const escenaLugar = (lz = $('.escena .marco')) => { Esc.colocar(lz); Esc.mostrar
 // ---------- Tutorial del primer caso ----------
 function pistaTutorial() {
   const g = $('#guia'); if (!g) return; document.querySelectorAll('.cmd.brilla').forEach((x) => x.classList.remove('brilla')); g.replaceChildren();
-  if (!tutorial || !p || p.caso.id !== 1) return;
+  if (!tutorial || !p || p.caso.puesto !== 1) return;
   const rasgos = Object.keys(p.rasgos).length, destino = p.pistas.some((x) => x.tipo === 'destino' && x.loc === p.loc);
   const [t, n] = p.orden ? (M.esFinal(p) ? ['Llegó al final del rastro. Pulse «Tender el cerco».', 0] : ['Orden lista. Siga las pistas hasta el último destino.', 2])
     : rasgos >= R.rasgosMinimos ? ['Ya tiene tres descripciones de la persona. Abra la terminal, escriba las características en la base de datos y busque coincidencias.', 4]
@@ -210,28 +209,30 @@ function mensajeVillana() {
 
 // ---------- Investigar ----------
 function investigar() {
-  const v = ventana('Investigar en ' + nomLoc(p.loc).split(' (')[0], ''); const lista = () => cambiarCuerpo(v, h('div', { class: 'lugares' }, LOCALIDADES[p.loc].l.map(([n, d], i) => {
+  const v = ventana('Investigar en ' + nomLoc(p.loc).split(' (')[0], ''); const lista = () => { v.classList.remove('conversa'); cambiarCuerpo(v, h('div', { class: 'lugares' }, LOCALIDADES[p.loc].l.map(([n, d], i) => {
     const c = M.costeVisita(p, i), t = M.testigos(p.loc)[i];
-    return h('button', { type: 'button', class: 'lugar', onclick: () => { audio.fx('clic'); entrar(i); } }, cara(t.a), h('span', {}, h('strong', {}, n), h('span', {}, d), h('small', {}, `Hablar con ${t.n}, ${t.rol}`)), h('em', {}, c ? horas(c) : 'Visitado'));
-  })), h('p', { class: 'vacio' }, 'No todos saben algo. Volver a un lugar o repetir una pregunta no gasta tiempo.'));
+    return h('button', { type: 'button', class: 'lugar', onclick: () => { audio.fx('clic'); entrar(i); } }, cara(t.a), h('span', {}, h('strong', {}, t.n), h('small', {}, `${t.rol[0].toUpperCase() + t.rol.slice(1)}. ${n}`), h('span', {}, d)), h('em', {}, c ? horas(c) : 'Visitado'));
+  })), h('p', { class: 'vacio' }, 'No todos saben algo. Volver a un lugar o repetir una pregunta no gasta tiempo.')); };
   const entrar = (i) => {
     const r = M.visitar(p, i); if (r.agotado) return trasAccion(r);
-    const volver = boton('Otros lugares', () => { audio.atenuar(false); lista(); }, 'sec');
+    const volver = boton('Otros lugares', () => { audio.atenuar(false); escenaLugar(); lista(); }, 'sec');
     audio.atenuar(true); trasAccion(r, refrescar); charla(i, volver);
   };
   const charla = (i, volver) => {
-    const t = M.testigos(p.loc)[i], dice = h('p', { class: 'dice' }), img = h('div', {}, cara(t.a, 'neutral', 'cara grande')), extra = h('div');
+    v.classList.add('conversa'); const t = M.testigos(p.loc)[i], dice = h('p', { class: 'dice' }), lz = h('div', { class: 'marco' }), extra = h('div');
     const preg = [['destino', '¿Hacia dónde se fue?'], ['persona', '¿Cómo era esa persona?'], ['cultura', 'Cuénteme algo de este lugar']];
+    const decir = (tx) => { Esc.hablar(60000); escribir(dice, tx, () => Esc.hablar(0)); };
     const bs = h('div', { class: 'preguntas' });
     const pintar = () => bs.replaceChildren(...preg.map(([q, tx]) => { const hecha = p.preguntas.has(p.loc + i + q), c = M.costePregunta(p, i, q); return boton([tx, h('small', {}, hecha ? 'ya preguntado' : horas(c))], () => pregunta(q), hecha ? 'sec' : ''); }), volver);
     const pregunta = (q) => {
       const r = M.preguntar(p, i, q); extra.replaceChildren();
       if (r.agotado) return trasAccion(r);
-      if (q === 'cultura') { const f = FICHAS[p.loc][i], nueva = !sesion.fichas.has(p.loc + i); sesion.fichas.add(p.loc + i); escribir(dice, f[2]); extra.append(h('p', { class: 'dato' }, h('strong', {}, `${f[0]}: ${f[1]}. `), f[3] ? 'Dato documentado, guardado en el archivo cultural.' : 'Dato guardado en el archivo cultural. Fuente por contrastar.')); if (nueva) aviso('Ficha cultural desbloqueada', 'bien'); }
-      else { escribir(dice, r.texto); img.replaceChildren(cara(t.a, r.util ? 'pensativo' : 'preocupado', 'cara grande')); if (r.nueva) { audio.jingle('descubrimiento'); aviso(q === 'persona' ? 'Nueva seña del sospechoso' : 'Nueva pista de rumbo', 'bien'); } }
+      if (q === 'cultura') { const f = FICHAS[p.loc][i], nueva = !sesion.fichas.has(p.loc + i); sesion.fichas.add(p.loc + i); decir(f[2]); extra.append(h('p', { class: 'dato' }, h('strong', {}, `${f[0]}: ${f[1]}. `), f[3] ? 'Dato documentado, guardado en el archivo cultural.' : 'Dato guardado en el archivo cultural. Fuente por contrastar.')); if (nueva) aviso('Ficha cultural desbloqueada', 'bien'); }
+      else { decir(r.texto); if (r.nueva) { audio.jingle('descubrimiento'); aviso(q === 'persona' ? 'Nueva seña del sospechoso' : 'Nueva pista de rumbo', 'bien'); } }
       trasAccion(r, refrescar, r.nueva ? (q === 'persona' ? 'Nueva seña del sospechoso. ' : 'Nueva pista de rumbo. ') : ''); pintar(); $('button', bs)?.focus({ preventScroll: true });
     };
-    cambiarCuerpo(v, h('div', { class: 'quien' }, img, h('div', {}, h('strong', {}, t.n), h('small', {}, `${t.rol}. ${LOCALIDADES[p.loc].l[i][0]}`))), dice, extra, bs); pintar(); enfocar(v); escribir(dice, t.h);
+    cambiarCuerpo(v, h('div', { class: 'testigo' }, h('div', { class: 'encuentro' }, lz, h('div', { class: 'quien' }, h('div', {}, h('strong', {}, t.n), h('small', {}, `${t.rol}. ${LOCALIDADES[p.loc].l[i][0]}`)))), h('div', { class: 'lado' }, dice, extra, bs)));
+    Esc.colocar(lz); Esc.mostrar('encuentro', { loc: p.loc, i, hora: M.fecha(p).getUTCHours() }, `${t.n}, ${t.rol}, en ${LOCALIDADES[p.loc].l[i][0]}.`); pintar(); enfocar(v); escribir(dice, t.h, () => Esc.hablar(0)); if (!ajustes.animaciones) setTimeout(() => { if (escritura) Esc.hablar(60000); }, 350);
   };
   pila.at(-1).alCerrar = () => { if (p?.estado === 'activo') panel(); }; lista();
 }
@@ -246,7 +247,7 @@ function terminal(pest = 'expediente') {
   const ficha = (s, criterio = {}) => h('article', { class: 'ficha' }, h('div', { class: 'quien' }, cara(s.a, 'serio'), h('div', {}, h('strong', {}, s.alias), h('small', {}, `${s.n}. ${s.esp}`))), h('p', {}, s.bio), h('ul', {}, Object.entries(s.r).map(([c, x]) => h('li', { class: criterio[c] ? 'si' : '' }, h('small', {}, CATEGORIAS[c]), h('span', {}, RASGOS[c][x][0])))));
   const ir = (x) => {
     const cont = {
-      expediente: () => [h('p', {}, h('strong', {}, `Caso ${p.caso.id}: ${p.caso.titulo}. `), p.caso.resumen), h('dl', { class: 'datos' }, h('dt', {}, 'Pieza robada'), h('dd', {}, p.caso.pieza), h('dt', {}, 'Plazo'), h('dd', {}, `${dia(M.fecha(p, p.limite))}, ${reloj(M.fecha(p, p.limite))}`), h('dt', {}, 'Orden'), h('dd', {}, p.orden ? `Emitida contra ${SOSPECHOSOS[p.orden].alias}` : 'Pendiente')), h('h3', {}, 'Sobre la persona'), listaPistas(testimonios(), 'Nadie la ha descrito todavía. Pregunte a los testigos cómo era.'), h('h3', {}, 'Sobre el rumbo'), listaPistas(p.pistas.filter((q) => q.tipo === 'destino'), 'Sin pistas de rumbo. Salga a investigar.'), h('div', { class: 'fila' }, boton('Buscar en la base de datos', () => ir('base'), 'pri'), boton('Archivo cultural', () => archivo(), 'sec'))],
+      expediente: () => [h('p', {}, h('strong', {}, `Caso ${p.caso.puesto}: ${p.caso.titulo}. `), p.caso.resumen), h('dl', { class: 'datos' }, h('dt', {}, 'Pieza robada'), h('dd', {}, p.caso.pieza), h('dt', {}, 'Plazo'), h('dd', {}, `${dia(M.fecha(p, p.limite))}, ${reloj(M.fecha(p, p.limite))}`), h('dt', {}, 'Orden'), h('dd', {}, p.orden ? `Emitida contra ${SOSPECHOSOS[p.orden].alias}` : 'Pendiente')), h('h3', {}, 'Sobre la persona'), listaPistas(testimonios(), 'Nadie la ha descrito todavía. Pregunte a los testigos cómo era.'), h('h3', {}, 'Sobre el rumbo'), listaPistas(p.pistas.filter((q) => q.tipo === 'destino'), 'Sin pistas de rumbo. Salga a investigar.'), h('div', { class: 'fila' }, boton('Buscar en la base de datos', () => ir('base'), 'pri'), boton('Archivo cultural', () => archivo(), 'sec'))],
       base: baseDatos,
       fichas: () => [h('p', {}, `${M.listaSospechosos(p).length} fichas con antecedentes o bajo observación. No todas las personas son culpables.`), h('div', { class: 'fichas' }, M.listaSospechosos(p).map((s) => ficha(s)))],
       ayuda: () => [h('div', { class: 'quien' }, cara(COLABORADORES.esp.a, 'pensativo', 'cara grande'), h('div', {}, h('strong', {}, COLABORADORES.esp.n), h('small', {}, COLABORADORES.esp.rol))), h('p', { class: 'dice', id: 'ayuda-t' }, 'Puedo rastrear llamadas y peajes para decirle el próximo destino sin rodeos. Eso toma tiempo, y a la jefa le baja la nota del informe.'), h('div', { class: 'fila' }, boton(['Pedir el rastreo ', h('small', {}, `${R.horas.ayudaDirecta} h, −${R.puntos.ayudaDirecta} puntos`)], (e) => { const b = e.currentTarget; const r = M.pedirAyuda(p); if (r.agotado) return trasAccion(r); b.disabled = true; escribir($('#ayuda-t'), r.texto); trasAccion(r, refrescar); }))],

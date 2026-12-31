@@ -1,7 +1,7 @@
 // Motor de reglas: funciones puras sobre un estado en memoria. Sin DOM, sin Phaser, sin persistencia.
 import { REGLAS as R } from '../datos/reglas.js';
 import { LOCALIDADES, PROVINCIAS, REGIONES } from '../datos/geografia.js';
-import { CASOS } from '../datos/casos.js';
+import { CASOS, HILO } from '../datos/casos.js';
 import { PISTAS } from '../datos/pistas.js';
 import { PUNTOS } from '../datos/mapa.js';
 import { SOSPECHOSOS, CATEGORIAS, RASGOS, NEGATIVAS, LOCALES } from '../datos/personajes.js';
@@ -31,7 +31,14 @@ export function destinos(p) {
 }
 export const caso = (id) => CASOS.find((c) => c.id === id);
 
-export const nuevaSesion = (perfil) => ({ perfil, desbloqueados: 1, mejores: {}, fichas: new Set(), jugados: new Set(), completada: false });
+// La trama de Obsidiana avanza según el puesto en que toca cada caso, no según el caso.
+export function armarCaso(id, puesto = id) {
+  const c = caso(id), h = HILO[puesto]; if (!h) throw new Error('Puesto inexistente');
+  return { ...c, puesto, inicio: h.inicio, intro: [...c.intro, ...h.intro], mensaje: [h.mensaje[0], [c.mensaje, h.mensaje[1]].filter(Boolean).join(' ')], epilogo: [...c.epilogo, ...h.epilogo] };
+}
+// Los seis primeros casos salen en orden aleatorio en cada partida; el último es siempre el de Obsidiana.
+export const sortearOrden = (semilla) => [...mezclar(CASOS.slice(0, -1).map((c) => c.id), dado(semilla)), CASOS.at(-1).id];
+export const nuevaSesion = (perfil, semilla = Math.floor(Math.random() * 2 ** 31)) => ({ perfil, orden: sortearOrden(semilla), desbloqueados: 1, mejores: {}, fichas: new Set(), jugados: new Set(), completada: false });
 
 // ---- Tiempo ----
 const horaInicio = (c) => +c.inicio.slice(11, 13);
@@ -69,8 +76,8 @@ function sortear(p, k, cat, az) {
   const elegir = () => mezclar([0, 1, 2], az).slice(0, az() < 0.45 ? 2 : 1), sig = p.ruta[k + 1];
   return { rumbo: sig ? elegir() : [], persona: cat ? elegir() : [], cat, pistas: sig ? mezclar(PISTAS[sig], az) : [], frases: cat ? mezclar(RASGOS[cat][SOSPECHOSOS[p.caso.culpable].r[cat]][1], az) : [] };
 }
-export function iniciarCaso(id, semilla = Math.floor(Math.random() * 2 ** 31)) {
-  const c = caso(id), az = dado(semilla);
+export function iniciarCaso(id, semilla = Math.floor(Math.random() * 2 ** 31), puesto = id) {
+  const c = armarCaso(id, puesto), az = dado(semilla);
   const p = { caso: c, semilla, ruta: [...c.ruta], loc: c.ruta[0], origen: null, t: 0, limite: plazo(c), estado: 'activo', avance: 0, pistas: [], rasgos: {}, orden: null, ultimaBusqueda: '',
     errados: 0, ayudas: 0, erroresOrden: 0, fugas: 0, vistos: new Set(), rastros: [], visitados: new Set(), preguntas: new Set(), viajes: [], mensajeVisto: false, puntos: 0 };
   const cats = mezclar(Object.keys(CATEGORIAS), az); while (cats.length < c.ruta.length - 1) cats.splice(1 + Math.floor(az() * cats.length), 0, null);
@@ -202,9 +209,9 @@ export function puntuar(p) {
 export function cerrarCaso(s, p) {
   s.jugados.add(p.caso.id);
   if (p.estado !== 'capturado') return { nuevo: false, record: false };
-  const id = p.caso.id, previo = s.mejores[id] || 0, nuevo = s.desbloqueados === id && id < CASOS.length;
+  const id = p.caso.id, previo = s.mejores[id] || 0, puesto = s.orden.indexOf(id) + 1, nuevo = s.desbloqueados === puesto && puesto < CASOS.length;
   s.mejores[id] = Math.max(previo, p.puntos);
-  if (nuevo) s.desbloqueados = id + 1;
+  if (nuevo) s.desbloqueados = puesto + 1;
   if (id === CASOS.length) s.completada = true;
   for (const l of p.ruta) for (const i of [0, 1, 2]) s.fichas.add(l + i);
   return { nuevo, record: p.puntos > previo };

@@ -2,7 +2,8 @@
 // Un único lienzo de 960x540 que la interfaz coloca donde haga falta. Las coordenadas de las escenas son de 480x270 (cámara con zoom 2).
 import * as Arte from './arte.js';
 import * as Cine from './cine.js';
-import { animar } from './vida.js';
+import { animar, efectos } from './vida.js';
+import * as Enc from './encuentros.js';
 import { memoria, vaciar } from './pincel.js';
 import { LOCALIDADES, PROVINCIAS } from '../datos/geografia.js';
 
@@ -17,7 +18,7 @@ const tex = (s, k, c) => { if (!s.textures.exists(k)) s.textures.addCanvas(k, c(
 const LETRA = { fontFamily: 'VT323', fontSize: '20px', color: '#fff3d6', backgroundColor: '#1a1026', padding: { x: 8, y: 2 }, resolution: 2 };
 
 class Base extends Phaser.Scene {
-  iniciar(alTerminar) { this.cameras.main.setZoom(2).setScroll(-240, -135); activa = this; this.tic = null; this.tics = []; this.oscuro = false; let ya = false; this.fin = () => { if (!ya) { ya = true; alTerminar?.(); } }; }
+  iniciar(alTerminar) { this.cameras.main.setZoom(2).setScroll(-240, -135); activa = this; this.tic = null; this.tics = []; this.hablar = null; this.oscuro = false; let ya = false; this.fin = () => { if (!ya) { ya = true; alTerminar?.(); } }; }
   update(_, dt) { dt = Math.min(dt, 60); this.tic?.(dt); this.tics?.forEach((f) => f(dt)); }
   cada(f) { this.tics.push(f); }
   tex(k, c) { return tex(this, k, c); }
@@ -32,8 +33,8 @@ class Base extends Phaser.Scene {
   suelo(loc) { if (['babahoyo', 'cuenca', 'nuevaloja', 'coca', 'tena', 'zamora', 'puyo'].includes(loc)) this.img(0, 234, tex(this, 'muelle', Cine.muelle)).setOrigin(0); }
   // La hora tiñe toda la escena: amanecer, tarde y noche con estrellas
   tinte(hora) { return hora >= 19 || hora < 6 ? 0x7c84d2 : hora >= 18 ? 0xf4c8cc : hora >= 17 ? 0xffe4c8 : hora < 8 ? 0xffeadc : 0xffffff; }
-  noche(hora) {
-    const c = this.tinte(hora); this.oscuro = c === 0x7c84d2; if (c !== 0xffffff) this.add.rectangle(0, 0, 480, 270, c).setOrigin(0).setDepth(38).setBlendMode(Phaser.BlendModes.MULTIPLY);
+  noche(hora, suave = 0) {
+    const c = this.tinte(hora); this.oscuro = c === 0x7c84d2; if (c !== 0xffffff) this.add.rectangle(0, 0, 480, 270, this.oscuro && suave ? suave : c).setOrigin(0).setDepth(38).setBlendMode(Phaser.BlendModes.MULTIPLY);
     if (this.oscuro) for (let i = 0; i < 46; i++) { const e = this.add.rectangle(Math.random() * 480, Math.random() ** 1.6 * 78, 1, 1, 0xffffff, 0.85).setDepth(39); if (!reducir() && i % 2) this.tweens.add({ targets: e, alpha: 0.15, duration: 700 + Math.random() * 1600, yoyo: true, repeat: -1 }); }
     return this.oscuro;
   }
@@ -67,6 +68,24 @@ class Portada extends Base {
 class Lugar extends Base {
   constructor() { super('lugar'); }
   create({ loc, hora = 12 }) { this.iniciar(); this.lugar(loc); this.noche(hora); animar(this, loc, reducir()); }
+}
+// Encuentro: cada testigo tiene su propia ilustración. Respira, parpadea y mueve la boca mientras responde.
+class Encuentro extends Base {
+  constructor() { super('encuentro'); }
+  create({ loc, i, hora = 12 }) {
+    this.iniciar(); const id = loc + i, e = Enc.ENCUENTROS[loc][i], [x, y, k, d, base] = e.p, o = Enc.vestir(loc, i), quieta = reducir();
+    for (const t of this.textures.getTextureKeys()) if (/^(w|wf|wp)-/.test(t) && t.split('-')[1] !== id) quitar(this.textures, t);
+    this.fondo(`w-${id}`, () => Enc.fondo(loc, i)).setDepth(-1); this.loc = loc; this.reg = PROVINCIAS[LOCALIDADES[loc].p].r;
+    if (!Enc.INTERIOR[id]) this.noche(hora, 0xb0b2ea); else if (this.tinte(hora) === 0x7c84d2) this.add.rectangle(0, 0, 480, 270, 0xf4dcc8).setOrigin(0).setDepth(38).setBlendMode(Phaser.BlendModes.MULTIPLY);
+    this.add.ellipse(x, y, 30 * k, 4.6 * k, 0x150f28, 0.3).setDepth(9);
+    const im = this.add.image(x, y, '__DEFAULT').setOrigin(0.5, Cine.PIE / Cine.MARCO).setDepth(10).setFlipX(d < 0).setScale(0.5); let paso = 0, habla = 0, cierra = 0, boca = 0;
+    const libre = ['respira', 'charla', 'saluda', 'senala', 'muestra'].includes(base), P = Cine.POSES;
+    const poner = () => { const n = habla > 0 && base === 'sentado' ? 'sentadoCharla' : habla > 0 && libre ? 'charla' : base, l = [].concat(P[n]), f = paso % l.length, x2 = { ...(boca && { habla: 1 }), ...(cierra > 0 && { cerrados: 1 }) }; im.setTexture(this.tex(`wp-${id}-${n}${f}${Object.keys(x2).join('')}`, () => Cine.fotograma({ ...o, ...x2 }, l[f], k))).setScale(0.5); };
+    this.hablar = (ms) => { if (!quieta) habla = ms; }; poner(); if (e.a) this.fondo(`wf-${id}`, () => Enc.frente(loc, i)).setDepth(12);
+    if (quieta) return;
+    this.time.addEvent({ delay: 140, loop: true, callback: () => { habla -= 140; cierra -= 140; if (Math.random() < 0.035) cierra = 150; boca = habla > 0 && Math.random() < 0.6 ? 1 : 0; reloj++; if (reloj % (base === 'baila' ? 2 : habla > 0 ? 4 : 5) === 0) paso++; poner(); } }); let reloj = 0;
+    efectos(this, e.v);
+  }
 }
 const COLOR_VIAJE = { corta: 0xffe08a, media: 0xffe08a, larga: 0xffb35c, vuelo: 0x9be7ff, lancha: 0xb8ffd9 };
 class Mapa extends Base {
@@ -272,7 +291,7 @@ class Captura extends Base {
     this.luego(5700, () => { this.tweens.add({ targets: car, x: 640, duration: 1100, ease: 'Quad.easeIn' }); for (let i = 0; i < 9; i++) this.luego(i * 90, () => this.polvo(car.x - 60, Y + 4)); }); prensa(6700); this.luego(6700, () => this.rot?.destroy());
   }
 }
-const ESCENAS = [Portada, Lugar, Mapa, Viaje, Rastro, Escondite, Arresto, Captura], IDS = ['portada', 'lugar', 'mapa', 'viaje', 'rastro', 'escondite', 'arresto', 'captura'];
+const ESCENAS = [Portada, Lugar, Encuentro, Mapa, Viaje, Rastro, Escondite, Arresto, Captura], IDS = ['portada', 'lugar', 'encuentro', 'mapa', 'viaje', 'rastro', 'escondite', 'arresto', 'captura'];
 // Cada escena se crea con red de seguridad: si falla, se muestra lo que haya y la partida continúa.
 for (const S of ESCENAS) { const crear = S.prototype.create; S.prototype.create = function (d) { try { crear.call(this, d); } catch (e) { anotar(this.sys.settings.key, e); if (d?.loc || d?.dest) respaldo(d.loc || d.dest, this); if (d?.alTerminar) this.time.delayedCall(1600, () => this.fin?.()); } }; }
 function respaldo(loc, sc) { try { liberar(sc); const c = Arte.lamina(loc), k = 'respaldo'; if (sc.textures.exists(k)) quitar(sc.textures, k); sc.textures.addCanvas(k, c); sc.cameras.main.setZoom(2).setScroll(-240, -135); sc.add.image(0, 0, k).setOrigin(0).setScale(0.5).setDepth(100); } catch (e) { anotar('respaldo', e); } }
@@ -303,6 +322,7 @@ export function mostrar(id, datos = {}, etiqueta = '') {
   const ir = () => { for (const s of IDS) if (s !== id) juego.scene.stop(s); juego.scene.stop(id); juego.scene.start(id, datos); juego.canvas.setAttribute('aria-label', etiqueta); };
   juego.isBooted && juego.scene.isBooted ? ir() : juego.events.once('ready', ir);
 }
+export const hablar = (ms) => activa?.hablar?.(ms);
 export const saltar = () => activa?.fin?.();
 export const colocar = (el) => { if (juego && juego.canvas.parentElement !== el) el.prepend(juego.canvas); };
 export const lienzoJuego = () => juego.canvas;

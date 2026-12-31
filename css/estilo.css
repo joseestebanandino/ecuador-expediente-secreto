@@ -230,3 +230,8 @@ select, .formulario input:not([type=radio]) { -webkit-appearance: none; appearan
 .marco { position: relative; } .marco::before { content: 'Dibujando…'; position: absolute; inset: 0; display: grid; place-items: center; color: var(--papel); font-size: 1.1rem; } .marco canvas { position: relative; }
 .marco:not(:has(canvas))::before { content: ''; }
 .quietas { display: grid; gap: .6rem; } .quietas p { margin: 0; } details summary { cursor: pointer; padding: .3rem 0; }
+
+/* Encuentro con un testigo: su ilustración arriba y, si la pantalla es apaisada, a la izquierda de la conversación */
+.encuentro { display: grid; gap: .5rem; } .testigo, .lado { display: grid; gap: .8rem; align-content: start; min-width: 0; } .encuentro .marco { width: min(100%, calc((100vh - 24rem) * 16 / 9)); width: min(100%, max(15rem, calc((100dvh - 24rem) * 16 / 9))); margin: 0 auto; }
+@media (orientation: landscape) and (min-width: 700px) { .ventana.conversa { width: min(98vw, 78rem); max-width: none; } .testigo { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; } .testigo .encuentro .marco { width: 100%; } }
+@media (orientation: landscape) and (max-height: 480px) { .testigo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
